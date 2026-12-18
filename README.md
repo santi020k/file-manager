@@ -38,7 +38,7 @@ Open the sample guide to test previews, or create a folder and import a file. Re
 
 ## How it works
 
-The Next.js application uses Lumen 6 components and exports static HTML and assets. IndexedDB stores each file alongside its workspace metadata and commits changes atomically. Cloudflare Workers serves the static export at the demo URL.
+The Next.js application uses Lumen 6 components and exports static HTML and assets. IndexedDB stores each file alongside its workspace metadata and commits changes atomically. Cloudflare Workers serves the static export at the demo URL. `src/site.ts` describes each page once, and [`@santi020k/og`](https://og.santi020k.com/) turns that into the page metadata, structured data, social cards, and icons.
 
 The workspace is tied to this site and browser profile. Clearing site data removes local files, so download copies of files you need to keep elsewhere.
 
@@ -53,13 +53,14 @@ pnpm dev
 
 Open [localhost:3000](http://localhost:3000). The workspace opens with sample data and has no required environment variables.
 
-| Command         | Purpose                                            |
-| :-------------- | :------------------------------------------------- |
-| `pnpm lint`     | Lint and check formatting with Pawl and Biome.     |
-| `pnpm lint:fix` | Apply safe fixes and format.                       |
-| `pnpm check`    | Run TypeScript checks.                             |
-| `pnpm test`     | Test file operations and their edge cases.         |
-| `pnpm build`    | Export the workspace to `out/` for static hosting. |
+| Command         | Purpose                                                                               |
+| :-------------- | :------------------------------------------------------------------------------------ |
+| `pnpm lint`     | Lint and check formatting with Pawl and Biome.                                        |
+| `pnpm lint:fix` | Apply safe fixes and format.                                                          |
+| `pnpm check`    | Run TypeScript checks.                                                                |
+| `pnpm test`     | Test file operations and their edge cases.                                            |
+| `pnpm build`    | Export the workspace to `out/` for static hosting.                                    |
+| `pnpm og`       | Regenerate the social cards and icons after changing `src/site.ts` or `og.config.ts`. |
 
 ## Deploy
 

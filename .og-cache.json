@@ -1,0 +1,67 @@
+{
+  "cacheKey": "preset-v8",
+  "entries": {
+    "home.webp": {
+      "baseDirectory": "public/og",
+      "digest": "bd0b19e1512104e3b3ea550e5471eb2e462ebaa45aaa4dce9eb196e6f576fa0b",
+      "fingerprint": "76fad878967fb68391291d3d9584f69dd2c1909f8d3285b42f49dd37178cedb0",
+      "output": "home.webp"
+    },
+    "privacy.webp": {
+      "baseDirectory": "public/og",
+      "digest": "b40c64f635164a31636b25a90b089f653d05de63209fdb72daf37f2d838bb286",
+      "fingerprint": "812d008540b5e66291252c76a4aab4602b05c0ed6cfd029ba6ef2df641eceb1d",
+      "output": "privacy.webp"
+    },
+    "terms.webp": {
+      "baseDirectory": "public/og",
+      "digest": "8c7653052bf901b38812eef5ed4d43f70d5c121ae99c8ee076b3c403905df018",
+      "fingerprint": "15298cec6ea67c7a6e975399af80e53bc73f118de35eb0ff03c4ade8e3a57572",
+      "output": "terms.webp"
+    },
+    "@icons:favicon.ico": {
+      "baseDirectory": "public/icons",
+      "digest": "1549336e3c8155dfa451258d3363415f9b63e8f9a87094e4722c1aece7861f6b",
+      "fingerprint": "2a823e8d6e4a5f06738ea54acfe54b7a2646d5ef1b3cbce6f4ef9ea274a76954",
+      "directory": "@icons",
+      "output": "favicon.ico"
+    },
+    "@icons:favicon.svg": {
+      "baseDirectory": "public/icons",
+      "digest": "51c978be35c897fe250476d2a86e9c16f01e80e20eeb5c2d83b6840956226f53",
+      "fingerprint": "b6091e3b42f0537679d6b9dc7043a1647a00f030ab1abbb72ae8c2e3db61748b",
+      "directory": "@icons",
+      "output": "favicon.svg"
+    },
+    "@icons:apple-touch-icon.png": {
+      "baseDirectory": "public/icons",
+      "digest": "1be14f5531c4c11480630e98a6801574ab180690f2b15382f47cddab1898ae7f",
+      "fingerprint": "360e5b7b44ccf4a729c022bb1a82a25645290685ac7586e1a5dfed21c697cee4",
+      "directory": "@icons",
+      "output": "apple-touch-icon.png"
+    },
+    "@icons:icon-192.png": {
+      "baseDirectory": "public/icons",
+      "digest": "44ef500840475945e922f275afeffe9397e5cb8a919dc1a018c63f0ce5fc40d1",
+      "fingerprint": "d2d50a48820567796a47b355d5276874bc049e0a05e8b1f42decd3b473e67d5c",
+      "directory": "@icons",
+      "output": "icon-192.png"
+    },
+    "@icons:icon-512.png": {
+      "baseDirectory": "public/icons",
+      "digest": "4fa6cedd4874454607260d8b8605696627a7d46c3f972dc0a8080dc7efe775fa",
+      "fingerprint": "361533f5b9d1883ba67008b2fa15b6493a3e27bfbaa69c6725ce4b8042992828",
+      "directory": "@icons",
+      "output": "icon-512.png"
+    },
+    "@icons:icon-maskable-512.png": {
+      "baseDirectory": "public/icons",
+      "digest": "db807c76dbc7fedfb2be51ff83e035b2602cb61b3838251c195603a443589a96",
+      "fingerprint": "15bc2d129ee84d12780056b409f386b6e26a6eef62aa59919f4f143e1dd5abde",
+      "directory": "@icons",
+      "output": "icon-maskable-512.png"
+    }
+  },
+  "generatorVersion": "2.0.1",
+  "version": 3
+}

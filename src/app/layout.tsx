@@ -1,15 +1,17 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import type { ReactNode } from 'react'
+
+import { home, site } from '../site'
 
 import './globals.css'
 
 export const metadata: Metadata = {
-  title: 'File Manager',
-  description:
-    'An archived technical-test project with a browser-local demo for organizing, previewing, and downloading files.',
-  applicationName: 'File Manager',
-  icons: { icon: { url: '/assets/logos/document-stack.svg', type: 'image/svg+xml' } }
+  ...site.next(home),
+  metadataBase: new URL(site.options.siteUrl),
+  applicationName: 'File Manager'
 }
+
+export const viewport: Viewport = site.nextViewport()
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

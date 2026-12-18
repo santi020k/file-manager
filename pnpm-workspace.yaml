@@ -38,3 +38,4 @@ minimumReleaseAgeExclude:
   - "@santi020k/tilde-linux-x64-gnu@1.1.0"
   - "@santi020k/tilde-win32-x64@1.1.0"
   - "@santi020k/tilde@1.1.0"
+  - "@santi020k/og@2.0.1"

@@ -9,6 +9,7 @@
     "dev": "next dev",
     "lint": "pawl check",
     "lint:fix": "pawl fix",
+    "og": "santi-og generate",
     "pre-commit": "pnpm run lint && pnpm test",
     "pre-push": "pnpm run lint && pnpm run check && pnpm test && pnpm run build",
     "prepare": "husky config/.husky",
@@ -23,6 +24,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
+    "@santi020k/og": "2.0.1",
     "@santi020k/pawl": "1.0.0",
     "@santi020k/pawl-policy": "1.0.0",
     "@santi020k/tilde": "1.1.0",
@@ -34,6 +36,6 @@
   },
   "packageManager": "pnpm@12.29.0",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.18.0"
   }
 }

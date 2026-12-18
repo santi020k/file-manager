@@ -1,12 +1,15 @@
+import { JsonLd } from '@santi020k/og/react'
 import Link from 'next/link'
 
 import ArchiveNotice from '../../components/archive-notice'
+import { site, terms } from '../../site'
 
-export const metadata = { title: 'Using File Manager' }
+export const metadata = site.next(terms)
 
 export default function Terms() {
   return (
     <>
+      <JsonLd page={terms} site={site.options} />
       <ArchiveNotice />
       <main className="document-page">
         <Link href="/">← Back to File Manager</Link>

@@ -1,12 +1,15 @@
+import { JsonLd } from '@santi020k/og/react'
 import Link from 'next/link'
 
 import ArchiveNotice from '../../components/archive-notice'
+import { privacy, site } from '../../site'
 
-export const metadata = { title: 'Privacy | File Manager' }
+export const metadata = site.next(privacy)
 
 export default function Privacy() {
   return (
     <>
+      <JsonLd page={privacy} site={site.options} />
       <ArchiveNotice />
       <main className="document-page">
         <Link href="/">← Back to File Manager</Link>
