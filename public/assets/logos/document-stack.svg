@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>File Manager</title>
+  <path d="M23 5h23a9 9 0 0 1 9 9v31a8 8 0 0 1-8 8H23a8 8 0 0 1-8-8V13a8 8 0 0 1 8-8Z" fill="#A5D3BB"/>
+  <path d="M16 13h16l14 14v24a8 8 0 0 1-8 8H16a8 8 0 0 1-8-8V21a8 8 0 0 1 8-8Z" fill="#16443B"/>
+  <path d="M32 13v9a5 5 0 0 0 5 5h9Z" fill="#68A990"/>
+  <path d="M18 42h14" fill="none" stroke="#E3F2C8" stroke-linecap="round" stroke-width="4"/>
+</svg>

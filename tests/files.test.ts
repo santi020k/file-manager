@@ -1,0 +1,59 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+
+import { applyCommand, entryPath, isVisible, type Entry } from '../src/lib/files.ts'
+
+const index = (entries: Entry[]) => new Map(entries.map(entry => [entry.id, entry]))
+
+function folder(id: string, name: string, parentId: string | null = null): Entry {
+  return { id, name, parentId, updatedAt: 0, starred: false, trashedAt: null, kind: 'folder' }
+}
+
+test('imports file content and gives same-name files distinct names', async () => {
+  const entries = applyCommand([folder('a', 'Sources')], {
+    type: 'import',
+    parentId: 'a',
+    files: [
+      new File(['alpha'], 'Note.txt', { type: 'text/plain' }),
+      new File(['beta'], 'note.txt', { type: 'text/plain' })
+    ]
+  }, 123)
+
+  const files = entries.filter(entry => entry.kind === 'file')
+  assert.deepEqual(files.map(entry => entry.name), ['Note.txt', 'note (2).txt'])
+  assert.deepEqual(files.map(entry => entry.parentId), ['a', 'a'])
+  assert.deepEqual(await Promise.all(files.map(entry => entry.data.text())), ['alpha', 'beta'])
+})
+
+test('rejects moves into a descendant and invalid or duplicate names', () => {
+  const entries = [folder('a', 'Sources'), folder('b', 'Photos', 'a'), folder('c', 'Other')]
+
+  assert.throws(() => applyCommand(entries, { type: 'move', id: 'a', parentId: 'b' }), /outside this item/)
+  assert.throws(() => applyCommand(entries, { type: 'rename', id: 'a', name: 'other' }), /already in use/)
+  assert.throws(() => applyCommand(entries, { type: 'create', parentId: null, name: '../bad' }), /without slashes/)
+
+  const moved = applyCommand(entries, { type: 'move', id: 'b', parentId: 'c' })
+  assert.deepEqual(entryPath('b', index(moved)).map(entry => entry.name), ['Other', 'Photos'])
+})
+
+test('trash hides descendants and restoring a folder preserves its contents', () => {
+  const entries = [folder('a', 'Sources'), folder('b', 'Photos', 'a')]
+  const trashed = applyCommand(entries, { type: 'trash', id: 'a' }, 100)
+
+  assert.equal(isVisible(trashed[1], index(trashed)), false)
+  const occupied = applyCommand(trashed, { type: 'create', parentId: null, name: 'Sources' }, 110)
+  const restored = applyCommand(occupied, { type: 'restore', id: 'a' }, 120)
+
+  assert.deepEqual(entryPath('b', index(restored)).map(entry => entry.name), ['Sources (2)', 'Photos'])
+  assert.equal(isVisible(restored[1], index(restored)), true)
+  assert.throws(() => applyCommand(restored, { type: 'delete', id: 'a' }), /no longer in Trash/)
+  assert.deepEqual(applyCommand(trashed, { type: 'delete', id: 'a' }), [])
+})
+
+test('restoring into a missing parent returns a file to the workspace root', () => {
+  const entries = applyCommand([folder('a', 'Sources'), folder('b', 'Photos', 'a')], { type: 'trash', id: 'b' })
+  const unavailable = applyCommand(entries, { type: 'trash', id: 'a' })
+  const restored = applyCommand(unavailable, { type: 'restore', id: 'b' })
+  assert.equal(restored[1].parentId, null)
+  assert.equal(isVisible(restored[1], index(restored)), true)
+})

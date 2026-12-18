@@ -1,9 +1,9 @@
-// @ts-check
-import { ConfigOptions, eslintConfig, OptionalOptions } from '@santi020k/eslint-config-santi020k'
+import { defineConfig, globalIgnores } from 'eslint/config'
+import nextVitals from 'eslint-config-next/core-web-vitals'
+import nextTypescript from 'eslint-config-next/typescript'
 
-export default [
-  ...eslintConfig({ config: [ConfigOptions.Ts, ConfigOptions.Next], optionals: [OptionalOptions.Tailwind] }),
-  {
-    ignores: ['.yalc/*']
-  }
-]
+export default defineConfig([
+  ...nextVitals,
+  ...nextTypescript,
+  globalIgnores(['.next/**', 'out/**', 'next-env.d.ts'])
+])

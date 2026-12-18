@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>File Manager</title>
+  <rect width="64" height="64" rx="15" fill="#114e49"/>
+  <path d="M13 25h10v24H13zM27 13h24v10H27zM27 27h18v10H27z" fill="#e0f1bd"/>
+</svg>
