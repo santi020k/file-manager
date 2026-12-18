@@ -2,5 +2,18 @@
   "$schema": "./node_modules/@santi020k/pawl/pawl.config.schema.json",
   "extends": ["@santi020k/pawl-policy"],
   "engine": "biome",
-  "formatter": "biome"
+  "formatter": "biome",
+  "biomeOptions": {
+    "react-refresh/only-export-components": {
+      "allowExportNames": [
+        "metadata",
+        "generateMetadata",
+        "viewport",
+        "generateViewport",
+        "generateStaticParams",
+        "dynamic",
+        "revalidate"
+      ]
+    }
+  }
 }

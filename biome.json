@@ -60,7 +60,21 @@
             "style": "auto"
           }
         },
-        "useThrowNewError": "error"
+        "useThrowNewError": "error",
+        "useComponentExportOnlyModules": {
+          "level": "warn",
+          "options": {
+            "allowExportNames": [
+              "metadata",
+              "generateMetadata",
+              "viewport",
+              "generateViewport",
+              "generateStaticParams",
+              "dynamic",
+              "revalidate"
+            ]
+          }
+        }
       },
       "suspicious": {
         "noConfusingVoidType": "error",

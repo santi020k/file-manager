@@ -17,15 +17,6 @@
       "biome:complexity/noImportantStyles": 1,
       "biome:style/noDescendingSpecificity": 11
     },
-    "src/app/layout.tsx": {
-      "react-refresh/only-export-components": 1
-    },
-    "src/app/privacy/page.tsx": {
-      "react-refresh/only-export-components": 1
-    },
-    "src/app/terms/page.tsx": {
-      "react-refresh/only-export-components": 1
-    },
     "src/components/file-dialog.tsx": {
       "@typescript-eslint/no-deprecated": 1,
       "jsx-a11y/label-has-associated-control": 1,
