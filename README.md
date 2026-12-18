@@ -55,7 +55,8 @@ Open [localhost:3000](http://localhost:3000). The workspace opens with sample da
 
 | Command | Purpose |
 | :--- | :--- |
-| `pnpm lint` | Check code with ESLint. |
+| `pnpm lint` | Lint and check formatting with Pawl and Biome. |
+| `pnpm lint:fix` | Apply safe fixes and format. |
 | `pnpm check` | Run TypeScript checks. |
 | `pnpm test` | Test file operations and their edge cases. |
 | `pnpm build` | Export the workspace to `out/` for static hosting. |

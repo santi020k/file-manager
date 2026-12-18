@@ -1,0 +1,6 @@
+{
+  "$schema": "./node_modules/@santi020k/pawl/pawl.config.schema.json",
+  "extends": ["@santi020k/pawl-policy"],
+  "engine": "biome",
+  "formatter": "biome"
+}

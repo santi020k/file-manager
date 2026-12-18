@@ -3,19 +3,16 @@
   "version": "1.1.0",
   "private": true,
   "type": "module",
-  "engines": {
-    "node": ">=22"
-  },
   "scripts": {
-    "dev": "next dev",
     "build": "next build",
-    "lint": "eslint . --max-warnings 0",
-    "lint:fix": "eslint . --fix --max-warnings 0",
     "check": "tsc --noEmit",
-    "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test tests/*.test.ts",
+    "dev": "next dev",
+    "lint": "pawl check",
+    "lint:fix": "pawl fix",
     "pre-commit": "pnpm run lint && pnpm test",
     "pre-push": "pnpm run lint && pnpm run check && pnpm test && pnpm run build",
-    "prepare": "husky config/.husky"
+    "prepare": "husky config/.husky",
+    "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test tests/*.test.ts"
   },
   "dependencies": {
     "@santi020k/lumen-react": "^6.1.0",
@@ -25,13 +22,17 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "@santi020k/pawl": "1.0.0",
+    "@santi020k/pawl-policy": "1.0.0",
     "@types/node": "^22.20.8",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "eslint": "^9.39.5",
-    "eslint-config-next": "16.5.3",
     "husky": "^9.1.7",
     "typescript": "^6.0.3"
   },
-  "packageManager": "pnpm@12.29.0"
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=22"
+  }
 }
