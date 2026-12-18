@@ -7,12 +7,10 @@
     "build": "next build",
     "check": "tsc --noEmit",
     "dev": "next dev",
+    "hooks:install": "quality hooks install",
     "lint": "pawl check",
     "lint:fix": "pawl fix",
     "og": "santi-og generate",
-    "pre-commit": "pnpm run lint && pnpm test",
-    "pre-push": "pnpm run lint && pnpm run check && pnpm test && pnpm run build",
-    "prepare": "husky config/.husky",
     "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test tests/*.test.ts"
   },
   "dependencies": {
@@ -31,7 +29,6 @@
     "@types/node": "^22.20.8",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "husky": "^9.1.7",
     "typescript": "^7.1.2"
   },
   "packageManager": "pnpm@12.29.0",

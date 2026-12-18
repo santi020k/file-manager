@@ -44,7 +44,7 @@ The workspace is tied to this site and browser profile. Clearing site data remov
 
 ## Run locally
 
-Requires Node.js 22 or later and pnpm, which Corepack or `npm install -g pnpm` provides. `package.json` pins the pnpm version.
+Requires Node.js 22.18 or later and pnpm, which Corepack or `npm install -g pnpm` provides. `package.json` pins the pnpm version.
 
 ```sh
 pnpm install
@@ -53,8 +53,18 @@ pnpm dev
 
 Open [localhost:3000](http://localhost:3000). The workspace opens with sample data and has no required environment variables.
 
+[Quality](https://quality.santi020k.com/) runs every check and the Git hooks. Install the version in `.quality-version`, then install the hooks once:
+
+```sh
+curl --proto '=https' --tlsv1.2 -fsSL \
+  https://raw.githubusercontent.com/santi020k/quality/v4.0.1/install.sh \
+  | sh -s -- santi020k/quality v4.0.1
+pnpm hooks:install
+```
+
 | Command         | Purpose                                                                               |
 | :-------------- | :------------------------------------------------------------------------------------ |
+| `quality check` | Run the whole gate: lint, spelling, types, tests, the build, and its metadata audit.  |
 | `pnpm lint`     | Lint and check formatting with Pawl and Biome.                                        |
 | `pnpm lint:fix` | Apply safe fixes and format.                                                          |
 | `pnpm check`    | Run TypeScript checks.                                                                |

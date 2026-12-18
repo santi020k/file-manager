@@ -1,0 +1,71 @@
+# yaml-language-server: $schema=https://quality.santi020k.com/quality.schema.json
+# quality.yml — one code-quality workflow for this repository
+version: 1
+output: pretty
+baseline: .quality-baseline.json
+tools:
+  # Pawl runs Biome for code, styles, JSON, and Markdown, so the JavaScript adapters stay off.
+  eslint:
+    enabled: false
+  prettier:
+    enabled: false
+  # Checks that the committed social cards and icons match og.config.ts and src/site.ts.
+  santi-og:
+    enabled: true
+    required: true
+  tilde:
+    enabled: true
+    required: true
+tasks:
+  pawl:
+    name: Pawl (Biome lint and format)
+    command: pnpm
+    args: [--silent, exec, pawl, check, --ci, --format, json]
+    required: true
+    parser: pawl-json
+  typecheck:
+    name: TypeScript
+    command: pnpm
+    args: [--silent, run, check]
+    required: true
+    extensions: [ts, tsx]
+    config_files: [package.json, tsconfig.json, pnpm-lock.yaml]
+    inputs: [src/, tests/, og.config.ts, tsconfig.json]
+    parser: generic
+  test:
+    name: File operation tests
+    command: pnpm
+    args: [--silent, test]
+    required: true
+    inputs: [src/lib/, tests/]
+    parser: generic
+  build:
+    name: Static export
+    command: pnpm
+    args: [--silent, run, build]
+    required: true
+    inputs: [src/, public/, next.config.mjs, tsconfig.json]
+    parser: generic
+  og-audit:
+    name: Social image and metadata audit
+    command: pnpm
+    args: [--silent, exec, santi-og, audit, --json]
+    required: true
+    depends_on: [build]
+    inputs: [src/, public/, next.config.mjs, og.audit.config.mjs]
+    parser: santi-og-json
+hooks:
+  pre-commit:
+    steps:
+      - name: Check changed files with Pawl
+        command: pnpm
+        args: [--silent, exec, pawl, check, --changed, --ci, --format, json]
+        parser: pawl-json
+      - name: Test file operations
+        command: pnpm
+        args: [--silent, test]
+  pre-push:
+    steps:
+      - name: Run the full gate
+        command: quality
+        args: [check]
