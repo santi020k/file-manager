@@ -10,7 +10,7 @@ runs:
       run: |
         version="$(tr -d '[:space:]' < .quality-version)"
         if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-          echo ".quality-version must name one release, such as 4.0.1." >&2
+          echo ".quality-version must name one release, such as 4.1.0." >&2
           exit 1
         fi
         # The installer verifies the release archive against its published SHA-256 file.

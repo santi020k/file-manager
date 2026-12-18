@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up pnpm and install dependencies
-        uses: santi020k/quality/actions/setup-pnpm@c3a3c411e08ff7610af1a2b8974611afa66183a3 # v4.0.1
+        uses: santi020k/quality/actions/setup-pnpm@b89d1ffae989eda64a1476220cb7c8614ee95506 # v4.1.0
         with:
           node-version: "24"
           # Reuses the results of tasks whose declared inputs did not change.
