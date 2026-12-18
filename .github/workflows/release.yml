@@ -1,0 +1,85 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .changeset/**
+      - .github/workflows/release.yml
+      - .quality-version
+      - CHANGELOG.md
+      - package.json
+      - quality.yml
+  pull_request:
+    paths:
+      - .changeset/**
+      - CHANGELOG.md
+      - package.json
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  # A pull request preview never waits for, or cancels, a release.
+  group: release-${{ github.event.pull_request.number || 'main' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  preview:
+    name: Preview the release
+    if: github.event_name == 'pull_request' && github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Quality
+        uses: ./.github/actions/setup-quality
+
+      - name: Show what merging releases
+        run: quality release status --since "origin/$GITHUB_BASE_REF" --format markdown >> "$GITHUB_STEP_SUMMARY"
+
+  release:
+    name: Prepare or publish
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          # The token stays out of .git/config, so installing and building the project cannot
+          # push. Only the two release steps below get a token.
+          persist-credentials: false
+
+      # The package is private, so nothing is built or published to npm. pnpm only refreshes
+      # the lockfile after `quality release pr` changes the version.
+      - name: Set up pnpm
+        uses: santi020k/quality/actions/setup-pnpm@c3a3c411e08ff7610af1a2b8974611afa66183a3 # v4.0.1
+        with:
+          install: "false"
+
+      - name: Set up Quality
+        uses: ./.github/actions/setup-quality
+
+      - name: Maintain the release pull request
+        env:
+          # Optional. A fine-grained token starts checks on the release pull request by itself.
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+        run: |
+          # Git asks gh for credentials, and gh reads GH_TOKEN, which only the release steps have.
+          gh auth setup-git
+          quality release pr
+
+      # Tags v-<version> and creates its GitHub Release once a version is on main.
+      - name: Publish unreleased versions
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN || github.token }}
+        run: quality release publish

@@ -1,0 +1,22 @@
+name: Set up Quality
+description: Install the checksum-verified Quality CLI release that .quality-version pins.
+runs:
+  using: composite
+  steps:
+    - name: Install the pinned Quality release
+      shell: bash
+      env:
+        QUALITY_INSTALL_DIR: ${{ runner.temp }}/quality-bin
+      run: |
+        version="$(tr -d '[:space:]' < .quality-version)"
+        if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          echo ".quality-version must name one release, such as 4.0.1." >&2
+          exit 1
+        fi
+        # The installer verifies the release archive against its published SHA-256 file.
+        curl --proto '=https' --tlsv1.2 --fail --silent --show-error --location \
+          "https://raw.githubusercontent.com/santi020k/quality/v${version}/install.sh" \
+          --output "$RUNNER_TEMP/install-quality.sh"
+        sh "$RUNNER_TEMP/install-quality.sh" santi020k/quality "v${version}"
+        test "$("$QUALITY_INSTALL_DIR/quality" --version)" = "quality ${version}"
+        echo "$QUALITY_INSTALL_DIR" >> "$GITHUB_PATH"

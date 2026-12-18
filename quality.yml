@@ -81,3 +81,10 @@ hooks:
       - name: Run the full gate
         command: quality
         args: [check]
+# .github/workflows/release.yml prepares the release pull request and tags merged versions.
+release:
+  repository: santi020k/file-manager
+  workspace:
+    private: true
+    # Earlier releases are tagged v-1.0.0, v-0.3.0, and so on.
+    tag: v-{version}
