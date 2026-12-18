@@ -62,6 +62,8 @@ curl --proto '=https' --tlsv1.2 -fsSL \
 pnpm hooks:install
 ```
 
+A checkout that ran the earlier Husky hooks still points Git at them, so run `git config --unset core.hooksPath` before `pnpm hooks:install`.
+
 Commits follow [Conventional Commits](https://www.conventionalcommits.org/). `pnpm commit` writes one with a prompt, and the `commit-msg` hook checks it.
 
 | Command         | Purpose                                                                               |
