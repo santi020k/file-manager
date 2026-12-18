@@ -1,0 +1,6 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": ["og.config.ts", "og.audit.config.mjs"],
+  "ignoreBinaries": ["quality"],
+  "ignoreDependencies": ["@santi020k/pawl-policy", "@santi020k/tilde"]
+}

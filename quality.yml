@@ -1,4 +1,5 @@
 # yaml-language-server: $schema=https://quality.santi020k.com/quality.schema.json
+# tilde: ignore knip
 # quality.yml — one code-quality workflow for this repository
 version: 1
 output: pretty
@@ -9,6 +10,10 @@ tools:
     enabled: false
   prettier:
     enabled: false
+  # Finds unused files, exports, and dependencies.
+  knip:
+    enabled: true
+    required: true
   # Checks that the committed social cards and icons match og.config.ts and src/site.ts.
   santi-og:
     enabled: true
