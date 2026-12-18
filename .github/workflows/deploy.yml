@@ -1,0 +1,87 @@
+name: Deploy
+
+on:
+  # Every push to main runs the plan. `quality deploy` compares the site with its last recorded
+  # deployment, so a commit that changes no file the site is built from installs and builds
+  # nothing, and a deployment that failed stays pending until a run succeeds. Do not add path
+  # filters: the `deploy` section of quality.yml lists the inputs.
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Deploy even if the site has not changed since its last deployment, for example after rotating a secret.
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy the site
+    # Keeps a manual run on another branch out of production.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      # Quality records each deployment as `production-site`, and the next plan compares with it.
+      deployments: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      FORCE: ${{ inputs.force }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # The last deployed commit can be many commits back. Quality reads older files with git.
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+
+      - name: Set up Quality
+        uses: ./.github/actions/setup-quality
+
+      - name: Find what changed since the last deployment
+        id: plan
+        run: |
+          args=(deploy plan --github-output)
+          if [[ "$FORCE" == true ]]; then args+=(--force); fi
+          quality "${args[@]}"
+
+      - name: Set up pnpm and install dependencies
+        if: steps.plan.outputs.any == 'true'
+        uses: santi020k/quality/actions/setup-pnpm@c3a3c411e08ff7610af1a2b8974611afa66183a3 # v4.0.1
+        with:
+          node-version: "24"
+
+      # Runs the steps of the `site` target in quality.yml: exports the site, writes release.json,
+      # deploys it with Wrangler, checks that the pages answer and serve this commit, and records
+      # the deployment.
+      - name: Deploy to Cloudflare Workers and check the live site
+        if: steps.plan.outputs.any == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          test -n "$CLOUDFLARE_API_TOKEN"
+          test -n "$CLOUDFLARE_ACCOUNT_ID"
+          args=(deploy run)
+          if [[ "$FORCE" == true ]]; then args+=(--force); fi
+          quality "${args[@]}"
+
+      # Inspects the social and search metadata of the live pages in the sitemap. The deployment is
+      # already recorded, so a failure here reports the live site and does not hold the next one back.
+      - name: Inspect the live metadata
+        if: steps.plan.outputs.any == 'true'
+        uses: santi020k/quality/actions/inspect-metadata@c3a3c411e08ff7610af1a2b8974611afa66183a3 # v4.0.1
+        with:
+          urls: https://file.santi020k.com/
+          sitemap: true
+          # The OG version in package.json, on the Node.js that setup-pnpm already set up.
+          og-version: 2.0.1
+          node-version: ""

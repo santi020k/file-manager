@@ -76,11 +76,11 @@ Commits follow [Conventional Commits](https://www.conventionalcommits.org/). `pn
 
 ## Deploy
 
-Build the static export, then deploy it with the checked-in Wrangler configuration from an account authorized for the demo domain.
+Each push to `main` runs `.github/workflows/deploy.yml`. `quality deploy` deploys the site only when a file it is built from changed since its last successful deployment, so changes to documentation, CI, or tests deploy nothing. It exports the site, deploys it with the checked-in Wrangler configuration, checks that the pages answer and serve the new commit, and records the deployment on GitHub. The workflow needs the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets of an account authorized for the demo domain.
 
 ```sh
-pnpm build
-pnpm dlx wrangler deploy
+quality deploy plan      # What would deploy, and why
+quality deploy run       # Deploy from your machine, with Wrangler signed in
 ```
 
 ## Credits

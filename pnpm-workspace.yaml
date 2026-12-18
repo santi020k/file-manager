@@ -1,3 +1,7 @@
+# Deploying static assets with Wrangler needs neither install script, so pnpm skips them.
+allowBuilds:
+  esbuild: false
+  workerd: false
 minimumReleaseAgeExclude:
   - "@next/env@16.5.3"
   - "@next/swc-darwin-arm64@16.5.3"
@@ -40,3 +44,13 @@ minimumReleaseAgeExclude:
   - "@santi020k/tilde@1.1.0"
   - "@santi020k/og@2.0.1"
   - "@santi020k/commitprompt@2.0.0"
+  - "@cloudflare/workerd-darwin-64@1.20261216.1"
+  - "@cloudflare/workerd-darwin-arm64@1.20261216.1"
+  - "@cloudflare/workerd-linux-64@1.20261216.1"
+  - "@cloudflare/workerd-linux-arm64@1.20261216.1"
+  - "@cloudflare/workerd-windows-64@1.20261216.1"
+  - "@cloudflare/workers-types@5.20261216.1"
+  - "@cloudflare/workers-utils@0.67.0"
+  - miniflare@5.20261216.0
+  - workerd@1.20261216.1
+  - wrangler@4.176.0

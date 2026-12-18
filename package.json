@@ -7,6 +7,7 @@
     "build": "next build",
     "check": "tsc --noEmit",
     "commit": "commitprompt",
+    "deploy": "wrangler deploy",
     "dev": "next dev",
     "hooks:install": "quality hooks install",
     "lint": "pawl check",
@@ -33,7 +34,8 @@
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "knip": "6.56.2",
-    "typescript": "^7.1.2"
+    "typescript": "^7.1.2",
+    "wrangler": "4.176.0"
   },
   "packageManager": "pnpm@12.29.0",
   "engines": {

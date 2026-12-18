@@ -94,3 +94,34 @@ release:
     tag: v-{version}
   # GitHub holds the checks of a pull request that a workflow opens; Quality starts these on it.
   checks: [ci.yml, pr-title.yml]
+# .github/workflows/deploy.yml runs `quality deploy`, which deploys the site only when a file it is
+# built from changed since its last successful deployment. Documentation, CI, and tests do not.
+deploy:
+  targets:
+    site:
+      inputs:
+        - src/
+        - public/
+        - next.config.mjs
+        - tsconfig.json
+        - wrangler.jsonc
+        - package.json
+        - pnpm-lock.yaml
+        - pnpm-workspace.yaml
+      steps:
+        - name: Export the site
+          command: pnpm
+          args: [--silent, run, build]
+        # The check below reads this file to confirm that the new version is live.
+        - name: Write the revision
+          command: sh
+          args: [-c, 'printf ''{"revision":"%s"}\n'' "$QUALITY_DEPLOY_REVISION" > out/release.json']
+        - name: Deploy to Cloudflare Workers
+          command: pnpm
+          args: [--silent, run, deploy]
+      check:
+        urls:
+          - https://file.santi020k.com/
+          - https://file.santi020k.com/privacy/
+          - https://file.santi020k.com/terms/
+        revision_url: https://file.santi020k.com/release.json
