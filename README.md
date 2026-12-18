@@ -62,6 +62,8 @@ curl --proto '=https' --tlsv1.2 -fsSL \
 pnpm hooks:install
 ```
 
+Commits follow [Conventional Commits](https://www.conventionalcommits.org/). `pnpm commit` writes one with a prompt, and the `commit-msg` hook checks it.
+
 | Command         | Purpose                                                                               |
 | :-------------- | :------------------------------------------------------------------------------------ |
 | `quality check` | Run the whole gate: lint, spelling, types, tests, the build, and its metadata audit.  |

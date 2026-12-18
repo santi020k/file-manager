@@ -64,6 +64,13 @@ hooks:
       - name: Test file operations
         command: pnpm
         args: [--silent, test]
+  commit-msg:
+    steps:
+      # Reads .commitlintrc.json, the rules Commitprompt also follows, without starting Node.js.
+      - name: Validate commit message
+        command: quality
+        args: [commit, check]
+        pass_hook_args: true
   pre-push:
     steps:
       - name: Run the full gate

@@ -39,3 +39,4 @@ minimumReleaseAgeExclude:
   - "@santi020k/tilde-win32-x64@1.1.0"
   - "@santi020k/tilde@1.1.0"
   - "@santi020k/og@2.0.1"
+  - "@santi020k/commitprompt@2.0.0"
