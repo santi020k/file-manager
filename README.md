@@ -26,13 +26,13 @@ I built the original File Manager in March 2024 for a technical test. The protot
 
 ## What you can try
 
-| Workflow | Details |
-| :--- | :--- |
-| Import | Choose files from your device or drop them into the workspace. |
-| Organize | Create nested folders, rename or move items, and star frequently used files. |
-| Find | Search by name, sort files, switch between gallery and list, or open the Starred view. |
+| Workflow             | Details                                                                                         |
+| :------------------- | :---------------------------------------------------------------------------------------------- |
+| Import               | Choose files from your device or drop them into the workspace.                                  |
+| Organize             | Create nested folders, rename or move items, and star frequently used files.                    |
+| Find                 | Search by name, sort files, switch between gallery and list, or open the Starred view.          |
 | Preview and download | Preview text and supported raster images, then download the original file when you need a copy. |
-| Clean up | Send files and folders to Trash, restore them, or permanently delete them. |
+| Clean up             | Send files and folders to Trash, restore them, or permanently delete them.                      |
 
 Open the sample guide to test previews, or create a folder and import a file. Refresh the page to see the workspace persist.
 
@@ -53,13 +53,13 @@ pnpm dev
 
 Open [localhost:3000](http://localhost:3000). The workspace opens with sample data and has no required environment variables.
 
-| Command | Purpose |
-| :--- | :--- |
-| `pnpm lint` | Lint and check formatting with Pawl and Biome. |
-| `pnpm lint:fix` | Apply safe fixes and format. |
-| `pnpm check` | Run TypeScript checks. |
-| `pnpm test` | Test file operations and their edge cases. |
-| `pnpm build` | Export the workspace to `out/` for static hosting. |
+| Command         | Purpose                                            |
+| :-------------- | :------------------------------------------------- |
+| `pnpm lint`     | Lint and check formatting with Pawl and Biome.     |
+| `pnpm lint:fix` | Apply safe fixes and format.                       |
+| `pnpm check`    | Run TypeScript checks.                             |
+| `pnpm test`     | Test file operations and their edge cases.         |
+| `pnpm build`    | Export the workspace to `out/` for static hosting. |
 
 ## Deploy
 

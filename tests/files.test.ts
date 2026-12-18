@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { applyCommand, entryPath, isVisible, type Entry } from '../src/lib/files.ts'
+import { applyCommand, type Entry, entryPath, isVisible } from '../src/lib/files.ts'
 
 const index = (entries: Entry[]) => new Map(entries.map(entry => [entry.id, entry]))
 
@@ -10,18 +10,28 @@ function folder(id: string, name: string, parentId: string | null = null): Entry
 }
 
 test('imports file content and gives same-name files distinct names', async () => {
-  const entries = applyCommand([folder('a', 'Sources')], {
-    type: 'import',
-    parentId: 'a',
-    files: [
-      new File(['alpha'], 'Note.txt', { type: 'text/plain' }),
-      new File(['beta'], 'note.txt', { type: 'text/plain' })
-    ]
-  }, 123)
+  const entries = applyCommand(
+    [folder('a', 'Sources')],
+    {
+      type: 'import',
+      parentId: 'a',
+      files: [
+        new File(['alpha'], 'Note.txt', { type: 'text/plain' }),
+        new File(['beta'], 'note.txt', { type: 'text/plain' })
+      ]
+    },
+    123
+  )
 
   const files = entries.filter(entry => entry.kind === 'file')
-  assert.deepEqual(files.map(entry => entry.name), ['Note.txt', 'note (2).txt'])
-  assert.deepEqual(files.map(entry => entry.parentId), ['a', 'a'])
+  assert.deepEqual(
+    files.map(entry => entry.name),
+    ['Note.txt', 'note (2).txt']
+  )
+  assert.deepEqual(
+    files.map(entry => entry.parentId),
+    ['a', 'a']
+  )
   assert.deepEqual(await Promise.all(files.map(entry => entry.data.text())), ['alpha', 'beta'])
 })
 
@@ -33,7 +43,10 @@ test('rejects moves into a descendant and invalid or duplicate names', () => {
   assert.throws(() => applyCommand(entries, { type: 'create', parentId: null, name: '../bad' }), /without slashes/)
 
   const moved = applyCommand(entries, { type: 'move', id: 'b', parentId: 'c' })
-  assert.deepEqual(entryPath('b', index(moved)).map(entry => entry.name), ['Other', 'Photos'])
+  assert.deepEqual(
+    entryPath('b', index(moved)).map(entry => entry.name),
+    ['Other', 'Photos']
+  )
 })
 
 test('trash hides descendants and restoring a folder preserves its contents', () => {
@@ -44,7 +57,10 @@ test('trash hides descendants and restoring a folder preserves its contents', ()
   const occupied = applyCommand(trashed, { type: 'create', parentId: null, name: 'Sources' }, 110)
   const restored = applyCommand(occupied, { type: 'restore', id: 'a' }, 120)
 
-  assert.deepEqual(entryPath('b', index(restored)).map(entry => entry.name), ['Sources (2)', 'Photos'])
+  assert.deepEqual(
+    entryPath('b', index(restored)).map(entry => entry.name),
+    ['Sources (2)', 'Photos']
+  )
   assert.equal(isVisible(restored[1], index(restored)), true)
   assert.throws(() => applyCommand(restored, { type: 'delete', id: 'a' }), /no longer in Trash/)
   assert.deepEqual(applyCommand(trashed, { type: 'delete', id: 'a' }), [])

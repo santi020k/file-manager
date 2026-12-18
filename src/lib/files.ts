@@ -9,10 +9,7 @@ interface EntryBase {
   trashedAt: number | null
 }
 
-export type Entry = EntryBase & (
-  { kind: 'folder' } |
-  { kind: 'file'; data: Blob }
-)
+export type Entry = EntryBase & ({ kind: 'folder' } | { kind: 'file'; data: Blob })
 
 export type Command =
   | { type: 'create'; parentId: FolderId; name: string }
@@ -59,8 +56,11 @@ function fileName(value: string) {
 
 function nameTaken(entries: Entry[], parentId: FolderId, name: string, exclude?: string) {
   return entries.some(
-    entry => entry.id !== exclude && entry.parentId === parentId &&
-      entry.trashedAt === null && entry.name.toLowerCase() === name.toLowerCase()
+    entry =>
+      entry.id !== exclude &&
+      entry.parentId === parentId &&
+      entry.trashedAt === null &&
+      entry.name.toLowerCase() === name.toLowerCase()
   )
 }
 
@@ -111,7 +111,7 @@ export function applyCommand(entries: Entry[], command: Command, now = Date.now(
   if (!entry) throw new Error('This item is no longer available.')
 
   const replace = (changes: Partial<EntryBase>) =>
-    entries.map(item => item.id === entry.id ? { ...item, ...changes } : item)
+    entries.map(item => (item.id === entry.id ? { ...item, ...changes } : item))
 
   if (command.type === 'delete' || command.type === 'restore') {
     if (entry.trashedAt === null) throw new Error('This item is no longer in Trash.')
@@ -134,7 +134,8 @@ export function applyCommand(entries: Entry[], command: Command, now = Date.now(
   switch (command.type) {
     case 'rename': {
       const name = fileName(command.name)
-      if (nameTaken(entries, entry.parentId, name, entry.id)) throw new Error('That name is already in use in this folder.')
+      if (nameTaken(entries, entry.parentId, name, entry.id))
+        throw new Error('That name is already in use in this folder.')
       return replace({ name, updatedAt: now })
     }
     case 'move':
@@ -143,7 +144,8 @@ export function applyCommand(entries: Entry[], command: Command, now = Date.now(
       if (entryPath(command.parentId, byId).some(parent => parent.id === entry.id)) {
         throw new Error('Choose a folder outside this item.')
       }
-      if (nameTaken(entries, command.parentId, entry.name)) throw new Error('That name is already in use in the destination.')
+      if (nameTaken(entries, command.parentId, entry.name))
+        throw new Error('That name is already in use in the destination.')
       return replace({ parentId: command.parentId, updatedAt: now })
     case 'star':
       return replace({ starred: !entry.starred })
@@ -155,7 +157,7 @@ export function applyCommand(entries: Entry[], command: Command, now = Date.now(
 export function formatBytes(size: number) {
   if (size < 1_024) return `${size} B`
   const unit = Math.min(Math.floor(Math.log(size) / Math.log(1_024)), 3)
-  const count = size / (1_024 ** unit)
+  const count = size / 1_024 ** unit
   return `${new Intl.NumberFormat('en', { maximumFractionDigits: 1 }).format(count)} ${['B', 'KB', 'MB', 'GB'][unit]}`
 }
 
@@ -166,7 +168,6 @@ export function entryType(entry: Entry) {
 }
 
 export const imageTypes = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/avif'])
-
 
 export function canPreviewText(file: Extract<Entry, { kind: 'file' }>) {
   return file.data.type.startsWith('text/') || /\.(?:csv|json|md|txt|log)$/iu.test(file.name)

@@ -1,12 +1,6 @@
 {
   "version": 1,
   "findings": {
-    ".vscode/settings.json": {
-      "pawl/format": 1
-    },
-    "pnpm-workspace.yaml": {
-      "pawl/format": 1
-    },
     "public/assets/logos/logo-dark.svg": {
       "biome:a11y/noSvgWithoutTitle": 1
     },
@@ -19,40 +13,25 @@
     "public/favicons/safari-pinned-tab.svg": {
       "biome:a11y/noSvgWithoutTitle": 1
     },
-    "public/favicons/site.webmanifest": {
-      "pawl/format": 1
-    },
-    "README.md": {
-      "pawl/format": 1
-    },
     "src/app/globals.css": {
       "biome:complexity/noImportantStyles": 1,
-      "biome:style/noDescendingSpecificity": 11,
-      "pawl/format": 1
+      "biome:style/noDescendingSpecificity": 11
     },
     "src/app/layout.tsx": {
-      "pawl/format": 1,
       "react-refresh/only-export-components": 1
     },
     "src/app/privacy/page.tsx": {
-      "pawl/format": 1,
       "react-refresh/only-export-components": 1
     },
     "src/app/terms/page.tsx": {
-      "pawl/format": 1,
       "react-refresh/only-export-components": 1
-    },
-    "src/components/archive-notice.tsx": {
-      "pawl/format": 1
     },
     "src/components/file-dialog.tsx": {
       "@typescript-eslint/no-deprecated": 1,
       "jsx-a11y/label-has-associated-control": 1,
       "jsx-a11y/no-autofocus": 1,
       "no-nested-ternary": 4,
-      "no-shadow": 1,
-      "pawl/format": 1,
-      "pawl/organize-imports": 1
+      "no-shadow": 1
     },
     "src/components/file-manager.tsx": {
       "jsx-a11y/no-noninteractive-element-interactions": 3,
@@ -62,8 +41,6 @@
       "no-empty": 1,
       "no-nested-ternary": 6,
       "no-shadow": 2,
-      "pawl/format": 1,
-      "pawl/organize-imports": 1,
       "prefer-template": 1,
       "unicorn/no-negated-condition": 3
     },
@@ -71,21 +48,12 @@
       "@typescript-eslint/prefer-optional-chain": 1,
       "biome:suspicious/noControlCharactersInRegex": 2,
       "no-param-reassign": 1,
-      "no-shadow": 1,
-      "pawl/format": 1
+      "no-shadow": 1
     },
     "src/lib/workspace.ts": {
       "@typescript-eslint/prefer-nullish-coalescing": 1,
       "max-depth": 1,
-      "no-await-in-loop": 1,
-      "pawl/format": 1
-    },
-    "tests/files.test.ts": {
-      "pawl/format": 1,
-      "pawl/organize-imports": 1
-    },
-    "tsconfig.json": {
-      "pawl/format": 1
+      "no-await-in-loop": 1
     }
   },
   "suppressions": {},

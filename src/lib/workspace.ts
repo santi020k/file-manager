@@ -10,8 +10,9 @@ interface FileBytes {
   type: string
 }
 
-type StoredEntry = Extract<Entry, { kind: 'folder' }> |
-  (Omit<Extract<Entry, { kind: 'file' }>, 'data'> & { data: Blob | FileBytes })
+type StoredEntry =
+  | Extract<Entry, { kind: 'folder' }>
+  | (Omit<Extract<Entry, { kind: 'file' }>, 'data'> & { data: Blob | FileBytes })
 
 async function fileBytes(blob: Blob): Promise<FileBytes> {
   return { bytes: await blob.arrayBuffer(), type: blob.type }
@@ -35,17 +36,22 @@ function starterEntries(palette: Blob | null): Entry[] {
       kind: 'file',
       name: 'Workspace guide.md',
       starred: true,
-      data: new Blob([[
-        '# Workspace guide',
-        '',
-        'This sample workspace includes a few files you can open, move, rename, or download.',
-        '',
-        'Add your own files with Import files or drop them onto the file list.',
-        'Organize them in folders, mark useful files with a star, or find them with search.',
-        'Items moved to Trash can be restored until you permanently delete them.',
-        '',
-        'File Manager stores this workspace in this browser. Download a copy of anything you want to keep elsewhere.'
-      ].join('\n')], { type: 'text/markdown' })
+      data: new Blob(
+        [
+          [
+            '# Workspace guide',
+            '',
+            'This sample workspace includes a few files you can open, move, rename, or download.',
+            '',
+            'Add your own files with Import files or drop them onto the file list.',
+            'Organize them in folders, mark useful files with a star, or find them with search.',
+            'Items moved to Trash can be restored until you permanently delete them.',
+            '',
+            'File Manager stores this workspace in this browser. Download a copy of anything you want to keep elsewhere.'
+          ].join('\n')
+        ],
+        { type: 'text/markdown' }
+      )
     },
     {
       ...common,
@@ -53,7 +59,12 @@ function starterEntries(palette: Blob | null): Entry[] {
       kind: 'file',
       name: 'Launch checklist.csv',
       updatedAt: initialDate - 86_400_000,
-      data: new Blob(['Task,Owner,Status\nReview designs,Design,Done\nCheck mobile layout,Engineering,In progress\nPublish notes,Editorial,Planned\n'], { type: 'text/csv' })
+      data: new Blob(
+        [
+          'Task,Owner,Status\nReview designs,Design,Done\nCheck mobile layout,Engineering,In progress\nPublish notes,Editorial,Planned\n'
+        ],
+        { type: 'text/csv' }
+      )
     },
     {
       ...common,
@@ -61,7 +72,12 @@ function starterEntries(palette: Blob | null): Entry[] {
       kind: 'file',
       parentId: 'notes',
       name: 'Project brief.txt',
-      data: new Blob(['Project brief\n\nCollect useful materials, organize them into folders, and share downloads when the project is ready.'], { type: 'text/plain' })
+      data: new Blob(
+        [
+          'Project brief\n\nCollect useful materials, organize them into folders, and share downloads when the project is ready.'
+        ],
+        { type: 'text/plain' }
+      )
     },
     {
       ...common,
@@ -69,15 +85,21 @@ function starterEntries(palette: Blob | null): Entry[] {
       kind: 'file',
       parentId: 'design',
       name: 'Art direction.txt',
-      data: new Blob(['Art direction\n\nUse cool shades of teal with a clear, quiet hierarchy.'], { type: 'text/plain' })
+      data: new Blob(['Art direction\n\nUse cool shades of teal with a clear, quiet hierarchy.'], {
+        type: 'text/plain'
+      })
     }
   ]
 
   if (palette) {
     entries.push({ ...common, id: 'palette', kind: 'file', name: filename, data: palette })
     entries.push({
-      ...common, id: 'palette-reference', kind: 'file', parentId: 'media',
-      name: filename, data: palette
+      ...common,
+      id: 'palette-reference',
+      kind: 'file',
+      parentId: 'media',
+      name: filename,
+      data: palette
     })
   }
   return entries
@@ -105,12 +127,14 @@ function connection() {
     databasePromise = (async () => {
       // Only a new store consumes these bytes. Subsequent reads reuse stored files.
       const palette = await fetch('/samples/studio-palette.png')
-        .then(response => response.ok ? response.blob() : null)
+        .then(response => (response.ok ? response.blob() : null))
         .catch(() => null)
       // Store portable byte buffers. Existing workspaces can still contain blobs.
-      const initialEntries = await Promise.all(starterEntries(palette).map(async entry =>
-        entry.kind === 'file' ? { ...entry, data: await fileBytes(entry.data) } : entry
-      ))
+      const initialEntries = await Promise.all(
+        starterEntries(palette).map(async entry =>
+          entry.kind === 'file' ? { ...entry, data: await fileBytes(entry.data) } : entry
+        )
+      )
       const database = await openDatabase(initialEntries)
       database.onversionchange = () => {
         database.close()
@@ -155,7 +179,7 @@ export async function changeWorkspace(command: Command) {
         const entries = stored.map(restoreEntry)
         result = applyCommand(entries, command)
         const previous = new Map(entries.map(entry => [entry.id, entry]))
-        const storedFiles = new Map(stored.flatMap(entry => entry.kind === 'file' ? [[entry.id, entry.data]] : []))
+        const storedFiles = new Map(stored.flatMap(entry => (entry.kind === 'file' ? [[entry.id, entry.data]] : [])))
         for (const entry of result) {
           if (previous.get(entry.id) !== entry) {
             if (entry.kind === 'folder') {
@@ -176,6 +200,7 @@ export async function changeWorkspace(command: Command) {
     }
 
     transaction.oncomplete = () => resolve(result)
-    transaction.onabort = () => reject(failure ?? transaction.error ?? new Error('The workspace change could not be saved.'))
+    transaction.onabort = () =>
+      reject(failure ?? transaction.error ?? new Error('The workspace change could not be saved.'))
   })
 }
