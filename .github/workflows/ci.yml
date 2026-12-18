@@ -1,0 +1,64 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  # `quality release pr` starts this on the branch of its pull request.
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  quality:
+    name: Quality gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          # `quality check --changed` and `quality commit check --since` compare with the base.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up pnpm and install dependencies
+        uses: santi020k/quality/actions/setup-pnpm@c3a3c411e08ff7610af1a2b8974611afa66183a3 # v4.0.1
+        with:
+          node-version: "24"
+          # Reuses the results of tasks whose declared inputs did not change.
+          quality-cache: "true"
+
+      - name: Set up Quality
+        uses: ./.github/actions/setup-quality
+
+      - name: Install actionlint
+        run: |
+          go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Install Tilde languages
+        run: pnpm exec tilde install
+
+      - name: Verify the toolchain
+        run: quality doctor
+
+      # Offline: fails on an outdated, incompatible, or deprecated santi020k tool, or on missing setup.
+      - name: Check santi020k tool versions
+        run: quality stack check
+
+      - name: Check commit messages
+        if: github.event_name == 'pull_request'
+        run: quality commit check --since "origin/$GITHUB_BASE_REF"
+
+      - name: Run the quality gate
+        run: |
+          if [[ -n "${GITHUB_BASE_REF:-}" ]]; then
+            quality check --changed "origin/$GITHUB_BASE_REF" --require-checks --fail-fast
+          else
+            quality check --require-checks --fail-fast
+          fi

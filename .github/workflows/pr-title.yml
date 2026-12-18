@@ -1,0 +1,53 @@
+name: PR Title
+
+on:
+  pull_request:
+    branches: [main, "release/v*"]
+    types: [edited, opened, reopened, synchronize]
+  # `quality release pr` starts this on the branch of its pull request.
+  workflow_dispatch: {}
+
+concurrency:
+  group: pr-title-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  title:
+    name: Lint PR title
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    steps:
+      # The commit rules come from the base branch, so a pull request cannot loosen the rules
+      # for its own title, and no code from it runs.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.sha }}
+          persist-credentials: false
+          sparse-checkout: |
+            /.commitlintrc.json
+            /.quality-version
+            /.github/actions/setup-quality/
+          sparse-checkout-cone-mode: false
+
+      - name: Set up Quality
+        uses: ./.github/actions/setup-quality
+
+      # The squash commit takes the title, so it follows the rules of the commit-msg hook.
+      - name: Validate pull request title
+        shell: bash
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            PR_TITLE=$(gh pr view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json title --jq .title)
+          fi
+          # `--message=` keeps a title that starts with "-" from being read as an option.
+          if ! quality commit check --message="$PR_TITLE"; then
+            echo "::error::Use a Conventional Commit title, for example: feat: add a folder filter"
+            exit 1
+          fi
