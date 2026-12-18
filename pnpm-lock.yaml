@@ -210,6 +210,9 @@ importers:
       '@santi020k/pawl-policy':
         specifier: 1.0.0
         version: 1.0.0
+      '@santi020k/tilde':
+        specifier: 1.1.0
+        version: 1.1.0
       '@types/node':
         specifier: ^22.20.8
         version: 22.20.8
@@ -779,6 +782,38 @@ packages:
       typescript-eslint:
         optional: true
 
+  '@santi020k/tilde-darwin-arm64@1.1.0':
+    resolution: {integrity: sha512-EEzbFPbT9qnNoVfHDyZMlCwoTS/bystKfDmzrpXdG0RI9ddt+ztdHaL39gaQJHrEMVUgUcBFoiVdFHBXGX4I7g==}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@santi020k/tilde-darwin-x64@1.1.0':
+    resolution: {integrity: sha512-d33znlvvG05PSx69Zn1qDNXpfN9l5dExBdQUFWx28hewzLFswmfSELSfPolCPSlfsRfRMra25Ajc6hDM3DHuOw==}
+    cpu: [x64]
+    os: [darwin]
+
+  '@santi020k/tilde-linux-arm64-gnu@1.1.0':
+    resolution: {integrity: sha512-ebWaoV976V5mG3k0rCRqoCd23GgCNUdSBwO+vMa9Ij0lDhSQLzkqT69YWYvyT1LEBuKjdJkJ/JuBrtqGenxE5w==}
+    cpu: [arm64]
+    os: [linux]
+    libc: [glibc]
+
+  '@santi020k/tilde-linux-x64-gnu@1.1.0':
+    resolution: {integrity: sha512-yHh2x/yBFbSneTdHX+kiCDmJgQA+bwZbw7rlsh+NUkQLUSjLvx0DGIptUW8EYqclJ0Of02bCt2ecC0V5py0AbA==}
+    cpu: [x64]
+    os: [linux]
+    libc: [glibc]
+
+  '@santi020k/tilde-win32-x64@1.1.0':
+    resolution: {integrity: sha512-rjY9yWAcCbEn39JbF2+BXf2pqlKj6WVlBUo9dEEsc9zvxK32QkZNRUmraJQG9I3ibQHaSOUi3RSoD7d1fORZBw==}
+    cpu: [x64]
+    os: [win32]
+
+  '@santi020k/tilde@1.1.0':
+    resolution: {integrity: sha512-vb+urKJPKiCuPhFH1/cEsfSsRL6RD1ADh105dCH+tqgXM3ULBPkLb6O6xaW589+0q1jIQHtXai7GFiViBCDvvw==}
+    engines: {node: '>=18'}
+    hasBin: true
+
   '@swc/helpers@0.5.24':
     resolution: {integrity: sha512-6tcXo4kA8HgGO7AVmawB57RYi/piBPYVHVcO6dXjX+SZw8GoHmi262sp4v2Ha2kNP9Cx84qei27yT+fjS1lxgg==}
 
@@ -1325,6 +1360,29 @@ snapshots:
   '@santi020k/pawl@1.0.0(@biomejs/biome@2.6.10)':
     optionalDependencies:
       '@biomejs/biome': 2.6.10
+
+  '@santi020k/tilde-darwin-arm64@1.1.0':
+    optional: true
+
+  '@santi020k/tilde-darwin-x64@1.1.0':
+    optional: true
+
+  '@santi020k/tilde-linux-arm64-gnu@1.1.0':
+    optional: true
+
+  '@santi020k/tilde-linux-x64-gnu@1.1.0':
+    optional: true
+
+  '@santi020k/tilde-win32-x64@1.1.0':
+    optional: true
+
+  '@santi020k/tilde@1.1.0':
+    optionalDependencies:
+      '@santi020k/tilde-darwin-arm64': 1.1.0
+      '@santi020k/tilde-darwin-x64': 1.1.0
+      '@santi020k/tilde-linux-arm64-gnu': 1.1.0
+      '@santi020k/tilde-linux-x64-gnu': 1.1.0
+      '@santi020k/tilde-win32-x64': 1.1.0
 
   '@swc/helpers@0.5.24': {}
 

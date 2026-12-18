@@ -1,0 +1,6 @@
+languages = ["en"]
+min-word-length = 4
+words = [
+  "mstile",
+  "santi",
+]
