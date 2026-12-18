@@ -1,11 +1,10 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  images: {
-    domains: [
-      'supabase.co',
-      'feuuiymuxbsbvrarzwhr.supabase.co'
-    ]
-  }
+  output: 'export',
+  trailingSlash: true,
+  agentRules: false,
+  experimental: { agentUpgrade: false },
+  images: { unoptimized: true }
 }
 
 export default nextConfig
