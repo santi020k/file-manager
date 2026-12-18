@@ -44,29 +44,29 @@ The workspace is tied to this site and browser profile. Clearing site data remov
 
 ## Run locally
 
-Requires Node.js 22 or later and npm.
+Requires Node.js 22 or later and pnpm, which Corepack or `npm install -g pnpm` provides. `package.json` pins the pnpm version.
 
 ```sh
-npm ci
-npm run dev
+pnpm install
+pnpm dev
 ```
 
 Open [localhost:3000](http://localhost:3000). The workspace opens with sample data and has no required environment variables.
 
 | Command | Purpose |
 | :--- | :--- |
-| `npm run lint` | Check code with ESLint. |
-| `npm run check` | Run TypeScript checks. |
-| `npm test` | Test file operations and their edge cases. |
-| `npm run build` | Export the workspace to `out/` for static hosting. |
+| `pnpm lint` | Check code with ESLint. |
+| `pnpm check` | Run TypeScript checks. |
+| `pnpm test` | Test file operations and their edge cases. |
+| `pnpm build` | Export the workspace to `out/` for static hosting. |
 
 ## Deploy
 
 Build the static export, then deploy it with the checked-in Wrangler configuration from an account authorized for the demo domain.
 
 ```sh
-npm run build
-npx wrangler deploy
+pnpm build
+pnpm dlx wrangler deploy
 ```
 
 ## Credits

@@ -13,8 +13,8 @@
     "lint:fix": "eslint . --fix --max-warnings 0",
     "check": "tsc --noEmit",
     "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test tests/*.test.ts",
-    "pre-commit": "npm run lint && npm test",
-    "pre-push": "npm run lint && npm run check && npm test && npm run build",
+    "pre-commit": "pnpm run lint && pnpm test",
+    "pre-push": "pnpm run lint && pnpm run check && pnpm test && pnpm run build",
     "prepare": "husky config/.husky"
   },
   "dependencies": {
@@ -32,5 +32,6 @@
     "eslint-config-next": "16.5.1",
     "husky": "^9.1.7",
     "typescript": "^6.0.0"
-  }
+  },
+  "packageManager": "pnpm@12.29.0"
 }
