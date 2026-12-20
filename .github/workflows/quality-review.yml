@@ -14,26 +14,6 @@ concurrency:
 
 jobs:
   review:
-    # Set QUALITY_REVIEW_PROVIDER (openai, anthropic or gemini), QUALITY_REVIEW_MODEL
-    # and the QUALITY_REVIEW_API_KEY secret to opt in to sending diffs for review.
-    # Only the pinned action runs. The job never checks out or executes PR code.
-    if: >-
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      !github.event.pull_request.draft && github.actor != 'dependabot[bot]' &&
-      vars.QUALITY_REVIEW_PROVIDER != '' && vars.QUALITY_REVIEW_MODEL != ''
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - name: Review the diff in the job summary
-        uses: santi020k/quality/actions/review@b82bbde055109af500c6dce38b2d55970604b565 # v4.3.0
-        with:
-          provider: ${{ vars.QUALITY_REVIEW_PROVIDER }}
-          model: ${{ vars.QUALITY_REVIEW_MODEL }}
-          api-key: ${{ secrets.QUALITY_REVIEW_API_KEY }}
-          publish-review: "false"
-          exclude: |
-            .env*
-            **/.env*
-            **/*.pem
-            **/*.key
-            ${{ vars.QUALITY_REVIEW_EXCLUDE }}
+    uses: santi020k/quality/.github/workflows/reusable-quality-review.yml@9a2106785c2493d8c7aff3a0dc6c8b9e66c73aab # v4.4.0
+    secrets:
+      QUALITY_REVIEW_API_KEY: ${{ secrets.QUALITY_REVIEW_API_KEY }}

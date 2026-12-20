@@ -2,6 +2,8 @@
 # tilde: ignore actionlint knip
 # quality.yml — one code-quality workflow for this repository
 version: 1
+stack:
+  required: [quality, pawl, commitprompt, tilde, og, lumen]
 output: pretty
 baseline: .quality-baseline.json
 tools:
