@@ -57,8 +57,8 @@ Open [localhost:3000](http://localhost:3000). The workspace opens with sample da
 
 ```sh
 curl --proto '=https' --tlsv1.2 -fsSL \
-  https://raw.githubusercontent.com/santi020k/quality/v4.1.0/install.sh \
-  | sh -s -- santi020k/quality v4.1.0
+  https://raw.githubusercontent.com/santi020k/quality/v4.3.0/install.sh \
+  | sh -s -- santi020k/quality v4.3.0
 pnpm hooks:install
 ```
 

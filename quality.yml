@@ -80,6 +80,11 @@ hooks:
         command: quality
         args: [commit, check]
         pass_hook_args: true
+  pre-pull:
+    steps:
+      - name: Check local changes for whitespace errors
+        command: git
+        args: [diff, --check, HEAD, --]
   pre-push:
     steps:
       - name: Run the full gate

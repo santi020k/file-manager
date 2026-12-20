@@ -205,8 +205,8 @@ importers:
         specifier: 2.6.10
         version: 2.6.10
       '@santi020k/commitprompt':
-        specifier: 2.0.0
-        version: 2.0.0
+        specifier: 2.1.0
+        version: 2.1.0
       '@santi020k/og':
         specifier: 2.0.1
         version: 2.0.1(@types/node@22.20.8)(react@19.3.1)
@@ -1341,8 +1341,8 @@ packages:
     resolution: {integrity: sha512-xBaJish5OeGmniDj9cW5PRa/PtmuVU3ziqrbr5xJj901ZDN4TosrVaNZpEiLZAxdfnhAe7uQ7QFWfjPe9d9K2Q==}
     engines: {node: '>= 10'}
 
-  '@santi020k/commitprompt@2.0.0':
-    resolution: {integrity: sha512-oDQL6MjxhH6qehDiZazlrKzHZ7d2KQo32VXSB7NeEzqefhKx16fdUOnvc5pkaDGBowtqoLO+VDcNIHAj7clbXA==}
+  '@santi020k/commitprompt@2.1.0':
+    resolution: {integrity: sha512-mRfv2dbIJ5eR1hnMCK/zxuFdo6JMoCnlu1XwQPTeXBym5OPLjgf91BvKnZDUVLFeyCwMSMQ/yq+cjGN07Vkypg==}
     engines: {node: '>=22.18.0'}
     hasBin: true
 
@@ -3055,7 +3055,7 @@ snapshots:
       '@resvg/resvg-js-win32-ia32-msvc': 2.6.2
       '@resvg/resvg-js-win32-x64-msvc': 2.6.2
 
-  '@santi020k/commitprompt@2.0.0':
+  '@santi020k/commitprompt@2.1.0':
     dependencies:
       '@commitlint/config-conventional': 21.3.0
       '@commitlint/config-validator': 21.3.0
