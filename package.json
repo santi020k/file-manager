@@ -30,7 +30,7 @@
     "@santi020k/pawl": "1.0.0",
     "@santi020k/pawl-policy": "1.0.0",
     "@santi020k/tilde": "1.1.0",
-    "@types/node": "^22.20.8",
+    "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "knip": "6.56.2",

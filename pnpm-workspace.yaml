@@ -3,5 +3,4 @@ allowBuilds:
   esbuild: false
   workerd: false
 minimumReleaseAgeExclude:
-  - "@santi020k/og@2.0.1"
   - "@santi020k/commitprompt@2.1.0"
