@@ -11,8 +11,7 @@ interface FileBytes {
 }
 
 type StoredEntry =
-  | Extract<Entry, { kind: 'folder' }>
-  | (Omit<Extract<Entry, { kind: 'file' }>, 'data'> & { data: Blob | FileBytes })
+  Extract<Entry, { kind: 'folder' }> | (Omit<Extract<Entry, { kind: 'file' }>, 'data'> & { data: Blob | FileBytes })
 
 async function fileBytes(blob: Blob): Promise<FileBytes> {
   return { bytes: await blob.arrayBuffer(), type: blob.type }

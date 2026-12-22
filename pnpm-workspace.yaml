@@ -3,4 +3,12 @@ allowBuilds:
   esbuild: false
   workerd: false
 minimumReleaseAgeExclude:
+  - "@santi020k/pawl@1.1.0"
+  - "@santi020k/pawl-policy@1.1.0"
+  - "@santi020k/pawl-eslint@1.1.0"
   - "@santi020k/commitprompt@2.1.0"
+packageExtensions:
+  # Resolve the plugin peers inside Pawl's TypeScript 6 toolkit while the app uses TypeScript 7.
+  "@santi020k/pawl-eslint@1.1.0":
+    dependencies:
+      "@typescript-eslint/utils": 8.76.0

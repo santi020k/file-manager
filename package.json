@@ -24,16 +24,16 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.10",
+    "@biomejs/biome": "2.6.11",
     "@santi020k/commitprompt": "2.1.0",
     "@santi020k/og": "2.0.1",
-    "@santi020k/pawl": "1.0.0",
-    "@santi020k/pawl-policy": "1.0.0",
+    "@santi020k/pawl": "1.1.0",
+    "@santi020k/pawl-policy": "1.1.0",
     "@santi020k/tilde": "1.1.0",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "knip": "6.56.2",
+    "knip": "6.57.0",
     "typescript": "^7.1.2",
     "wrangler": "4.176.0"
   },

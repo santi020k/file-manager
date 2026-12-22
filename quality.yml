@@ -89,9 +89,24 @@ hooks:
         args: [diff, --check, HEAD, --]
   pre-push:
     steps:
+      - name: Check tool versions
+        command: quality
+        args: [stack, check]
+      - name: Verify the frozen lockfile
+        command: pnpm
+        args: [install, --frozen-lockfile, --lockfile-only, --ignore-scripts]
+      - name: Verify the local toolchain
+        command: quality
+        args: [doctor]
+      - name: Check branch commit messages
+        command: quality
+        args: [commit, check, --since, origin/main]
       - name: Run the full gate
         command: quality
-        args: [check]
+        args: [check, --require-checks, --fail-fast]
+      - name: Verify the Worker deployment bundle without uploading
+        command: pnpm
+        args: [exec, wrangler, deploy, --dry-run, --install-skills=false]
 # .github/workflows/release.yml prepares the release pull request and tags merged versions.
 release:
   repository: santi020k/file-manager

@@ -9,8 +9,7 @@ import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'rea
 import { type Command, canPreviewText, type Entry, entryPath, type FolderId, imageTypes, isVisible } from '../lib/files'
 
 export type FileDialog =
-  | { mode: 'create'; parentId: FolderId }
-  | { mode: 'rename' | 'move' | 'delete' | 'preview'; entry: Entry }
+  { mode: 'create'; parentId: FolderId } | { mode: 'rename' | 'move' | 'delete' | 'preview'; entry: Entry }
 
 interface Props {
   dialog: FileDialog
