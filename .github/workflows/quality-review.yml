@@ -14,6 +14,6 @@ concurrency:
 
 jobs:
   review:
-    uses: santi020k/quality/.github/workflows/reusable-quality-review.yml@3705db634bd082c1b08a7ab688730a638ff918d5 # v4.5.0
+    uses: santi020k/quality/.github/workflows/reusable-quality-review.yml@92057e0741feb659d2e6b7fc7adea1a91fbea2fb # v4.5.1
     secrets:
       QUALITY_REVIEW_API_KEY: ${{ secrets.QUALITY_REVIEW_API_KEY }}
