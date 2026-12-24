@@ -1,201 +1,82 @@
 'use client'
 
-import { Icon, NativeSelect, PageHeader, SectionHeader } from '@santi020k/lumen-react'
 import { Button } from '@santi020k/lumen-react/components/button'
-import { Card } from '@santi020k/lumen-react/components/card'
 import { Input } from '@santi020k/lumen-react/components/input'
-import {
-  ArrowDown,
-  ArrowRight,
-  ChevronRight,
-  CloudOff,
-  Download,
-  Ellipsis,
-  File,
-  FileImage,
-  FileSpreadsheet,
-  FileText,
-  Folder,
-  FolderOpen,
-  FolderPlus,
-  LayoutGrid,
-  List,
-  Move,
-  Pencil,
-  RotateCcw,
-  Search,
-  Star,
-  Trash2,
-  Upload
-} from 'lucide-react'
-import Image from 'next/image'
+import { PageHeader } from '@santi020k/lumen-react/server'
+import { CloudOff, FolderOpen, FolderPlus, LayoutGrid, List, Search, Star, Trash2, Upload } from 'lucide-react'
 import Link from 'next/link'
-import { type DragEvent, type ReactNode, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
+import { droppedItems } from '../lib/drop'
 import {
   type Command,
-  canPreviewText,
   type Entry,
   entryPath,
-  entryType,
   type FolderId,
-  formatBytes,
-  imageTypes,
-  isVisible
+  type ImportItem,
+  isVisible,
+  type Sort,
+  type SortKey,
+  sortEntries
 } from '../lib/files'
 import { changeWorkspace, readWorkspace } from '../lib/workspace'
 import ArchiveNotice from './archive-notice'
+import Breadcrumbs from './breadcrumbs'
 import WorkspaceDialog, { type FileDialog } from './file-dialog'
+import FileList from './file-list'
+import Gallery from './gallery'
+import ItemMenu, { type ItemAction } from './item-menu'
+import Masthead from './masthead'
+import useFileDrop from './use-file-drop'
 
-const views = [
-  { id: 'files', label: 'All files', icon: LayoutGrid },
-  { id: 'starred', label: 'Starred', icon: Star },
-  { id: 'trash', label: 'Trash', icon: Trash2 }
-] as const
+const views = {
+  files: { label: 'All files', icon: LayoutGrid, empty: 'This folder is empty' },
+  starred: { label: 'Starred', icon: Star, empty: 'No starred items yet' },
+  trash: { label: 'Trash', icon: Trash2, empty: 'Trash is empty' }
+} as const
 
-type View = (typeof views)[number]['id']
-type SortKey = 'name' | 'type' | 'size' | 'updated'
-const date = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
-const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' })
-const labels: Record<SortKey, string> = { name: 'Name', type: 'Type', size: 'Size', updated: 'Modified' }
+type View = keyof typeof views
 
-function itemIcon(entry: Entry) {
-  if (entry.kind === 'folder') return { Icon: Folder, tone: 'folder' }
-  if (imageTypes.has(entry.data.type)) return { Icon: FileImage, tone: 'image' }
-  if (entry.data.type === 'text/csv' || /\.xlsx?$/iu.test(entry.name)) return { Icon: FileSpreadsheet, tone: 'sheet' }
-  if (entry.data.type.startsWith('text/')) return { Icon: FileText, tone: 'text' }
-  return { Icon: File, tone: 'text' }
-}
+const sortOptions: { label: string; sort: Sort }[] = [
+  { label: 'Newest first', sort: { key: 'updated', descending: true } },
+  { label: 'Oldest first', sort: { key: 'updated', descending: false } },
+  { label: 'Name A–Z', sort: { key: 'name', descending: false } },
+  { label: 'Name Z–A', sort: { key: 'name', descending: true } },
+  { label: 'Type A–Z', sort: { key: 'type', descending: false } },
+  { label: 'Type Z–A', sort: { key: 'type', descending: true } },
+  { label: 'Largest first', sort: { key: 'size', descending: true } },
+  { label: 'Smallest first', sort: { key: 'size', descending: false } }
+]
 
-function sortEntries(entries: Entry[], sort: { key: SortKey; descending: boolean }) {
-  return [...entries].sort((left, right) => {
-    if (left.kind !== right.kind) return left.kind === 'folder' ? -1 : 1
-    const factor = sort.descending ? -1 : 1
-    if (sort.key === 'updated') return factor * (left.updatedAt - right.updatedAt)
-    if (sort.key === 'size' && left.kind === 'file' && right.kind === 'file')
-      return factor * (left.data.size - right.data.size)
-    if (sort.key === 'type')
-      return factor * (collator.compare(entryType(left), entryType(right)) || collator.compare(left.name, right.name))
-    return factor * collator.compare(left.name, right.name)
-  })
-}
-
-function GalleryPreview({ entry }: { entry: Extract<Entry, { kind: 'file' }> }) {
-  const { data } = entry
-  const raster = imageTypes.has(data.type)
-  const text = canPreviewText(entry)
-  const [preview, setPreview] = useState<{ data: Blob; kind: 'image' | 'text'; value: string } | null>(null)
-
-  useEffect(() => {
-    let active = true
-    const url = raster ? URL.createObjectURL(data) : null
-    if (url) {
-      void Promise.resolve().then(() => {
-        if (active) setPreview({ data, kind: 'image', value: url })
-      })
-    } else if (text) {
-      void data
-        .slice(0, 360)
-        .text()
-        .then(value => {
-          if (active) setPreview({ data, kind: 'text', value: value.trim() })
-        })
-        .catch(() => {})
-    }
-    return () => {
-      active = false
-      if (url) URL.revokeObjectURL(url)
-    }
-  }, [data, raster, text])
-
-  const current = preview?.data === data ? preview : null
-  return (
-    <div className="gallery-preview" data-preview={current?.kind} aria-hidden>
-      {current?.kind === 'image' ? (
-        <Image unoptimized fill sizes="(max-width: 640px) 50vw, 320px" src={current.value} alt="" />
-      ) : (
-        <div className="preview-paper">
-          {current?.value ? <pre>{current.value}</pre> : <Icon name="file" size="xl" />}
-        </div>
-      )}
-    </div>
-  )
-}
-
-interface GallerySectionProps {
-  kind: Entry['kind']
-  title: string
-  entries: Entry[]
-  inTrash: boolean
-  openEntry: (entry: Entry, trigger: HTMLButtonElement) => void
-  renderActions: (entry: Entry) => ReactNode
-}
-
-function GallerySection({ kind, title, entries, inTrash, openEntry, renderActions }: GallerySectionProps) {
-  return (
-    <section className="gallery-section" aria-labelledby={`section-${kind}`}>
-      <SectionHeader id={`section-${kind}`} size="sm" title={title} count={entries.length} />
-      <ul
-        className="file-gallery"
-        data-kind={kind}
-        role="list"
-        aria-label={kind === 'folder' ? 'Folders' : 'File gallery'}
-      >
-        {entries.map(entry => (
-          <li key={entry.id}>
-            <Card className="gallery-card">
-              <button
-                className="gallery-open"
-                type="button"
-                disabled={inTrash}
-                onClick={event => openEntry(entry, event.currentTarget)}
-              >
-                {entry.kind === 'folder' ? (
-                  <span className="folder-symbol">
-                    <Icon name="folder" />
-                  </span>
-                ) : (
-                  <GalleryPreview entry={entry} />
-                )}
-                <span className="gallery-caption">
-                  <strong title={entry.name}>{entry.name}</strong>
-                  {entry.kind === 'folder' ? (
-                    <span className="sr-only">Folder</span>
-                  ) : (
-                    <span>
-                      {entryType(entry)} · {formatBytes(entry.data.size)}
-                    </span>
-                  )}
-                </span>
-              </button>
-              {entry.starred && <Star className="gallery-star star-indicator" size={15} aria-label="Starred" />}
-              {renderActions(entry)}
-            </Card>
-          </li>
-        ))}
-      </ul>
-    </section>
-  )
+const savedMessages: Record<Command['type'], string> = {
+  create: 'Folder created.',
+  import: 'Files imported.',
+  rename: 'Name updated.',
+  move: 'Item moved.',
+  star: 'Star updated.',
+  trash: 'Moved to Trash.',
+  restore: 'Item restored.',
+  delete: 'Item permanently deleted.'
 }
 
 export default function FileManager() {
   const [entries, setEntries] = useState<Entry[]>([])
   const [ready, setReady] = useState(false)
-  const [initialError, setInitialError] = useState('')
+  const [unavailable, setUnavailable] = useState('')
   const [view, setView] = useState<View>('files')
   const [layout, setLayout] = useState<'gallery' | 'list'>('gallery')
   const [folderId, setFolderId] = useState<FolderId>(null)
   const [query, setQuery] = useState('')
-  const [sort, setSort] = useState<{ key: SortKey; descending: boolean }>({ key: 'updated', descending: true })
+  const [sort, setSort] = useState<Sort>({ key: 'updated', descending: true })
   const [activeDialog, setDialog] = useState<{ dialog: FileDialog; returnFocus: HTMLElement } | null>(null)
   const [message, setMessage] = useState('')
-  const [error, setError] = useState('')
-  const [dragging, setDragging] = useState(false)
-  const [activeMenu, setActiveMenu] = useState<{ id: string; below: boolean; height: number } | null>(null)
+  const [problem, setProblem] = useState('')
   const picker = useRef<HTMLInputElement>(null)
   const search = useRef<HTMLInputElement>(null)
   const sync = useRef<BroadcastChannel | null>(null)
-  const dragDepth = useRef(0)
+  const dragging = useFileDrop(ready && view === 'files' && !activeDialog, transfer => {
+    void droppedItems(transfer).then(importItems).catch(reportProblem)
+  })
 
   useEffect(() => {
     let active = true
@@ -205,16 +86,16 @@ export default function FileManager() {
         .then(items => {
           if (!active) return
           setEntries(items)
-          setInitialError('')
+          setUnavailable('')
           setReady(true)
         })
         .catch(() => {
-          if (active) setInitialError('Could not open browser storage. Check that storage is enabled, then reload.')
+          if (active) setUnavailable('Could not open browser storage. Check that storage is enabled, then reload.')
         })
     }
 
     refresh()
-    const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('file-manager-updates') : null
+    const channel = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('file-manager-updates')
     sync.current = channel
     channel?.addEventListener('message', refresh)
 
@@ -234,95 +115,71 @@ export default function FileManager() {
     }
   }, [])
 
-  useEffect(() => {
-    if (!activeMenu) return
-
-    function dismissOutside(event: PointerEvent) {
-      if (event.target instanceof Element && !event.target.closest('.item-actions[data-open="true"]')) {
-        setActiveMenu(null)
-      }
-    }
-
-    document.addEventListener('pointerdown', dismissOutside)
-    return () => document.removeEventListener('pointerdown', dismissOutside)
-  }, [activeMenu])
-
   const byId = new Map(entries.map(entry => [entry.id, entry]))
   const liveEntries = entries.filter(entry => isVisible(entry, byId))
   const activeFolder = liveEntries.find(entry => entry.id === folderId && entry.kind === 'folder')
   const parentId = activeFolder?.id ?? null
-  const breadcrumbs = entryPath(parentId, byId)
-  const locationLabel = activeFolder
-    ? activeFolder.name
-    : (views.find(option => option.id === view)?.label ?? 'All files')
   const term = query.trim().toLowerCase()
-  const candidates =
-    view === 'starred'
-      ? liveEntries.filter(entry => entry.starred)
-      : view === 'trash'
-        ? entries.filter(entry => entry.trashedAt !== null)
-        : liveEntries.filter(entry =>
-            term
-              ? parentId === null || entryPath(entry.parentId, byId).some(parent => parent.id === parentId)
-              : entry.parentId === parentId
-          )
   const visible = sortEntries(
-    candidates.filter(entry => !term || entry.name.toLowerCase().includes(term)),
+    candidates().filter(entry => !term || entry.name.toLowerCase().includes(term)),
     sort
   )
-  const gallerySections = [
-    { kind: 'folder', title: 'Folders', entries: visible.filter(entry => entry.kind === 'folder') },
-    { kind: 'file', title: 'Files', entries: visible.filter(entry => entry.kind === 'file') }
-  ] as const
 
-  function openView(next: View) {
+  function candidates() {
+    if (view === 'starred') return liveEntries.filter(entry => entry.starred)
+    if (view === 'trash') return entries.filter(entry => entry.trashedAt !== null)
+    if (!term) return liveEntries.filter(entry => entry.parentId === parentId)
+    if (parentId === null) return liveEntries
+    return liveEntries.filter(entry => entryPath(entry.parentId, byId).some(parent => parent.id === parentId))
+  }
+
+  function emptyMessage() {
+    if (unavailable) return 'Workspace unavailable'
+    if (!ready) return 'Loading files…'
+    return term ? 'No matching files' : views[view].empty
+  }
+
+  function open(next: View, folder: FolderId = null) {
     setView(next)
-    setFolderId(null)
+    setFolderId(folder)
     setQuery('')
-    setActiveMenu(null)
+    setProblem('')
   }
 
-  function openFolder(id: FolderId) {
-    setView('files')
-    setFolderId(id)
-    setQuery('')
-    setActiveMenu(null)
+  function openDialog(dialog: FileDialog, returnFocus: HTMLElement) {
+    setProblem('')
+    setDialog({ dialog, returnFocus })
   }
 
-  function openDialog(next: FileDialog, trigger: HTMLElement) {
-    const returnFocus = trigger.closest('.item-actions')?.querySelector('button') ?? trigger
-    setActiveMenu(null)
-    setDialog({ dialog: next, returnFocus })
+  function openEntry(entry: Entry, trigger: HTMLElement) {
+    if (entry.kind === 'folder') open('files', entry.id)
+    else openDialog({ mode: 'preview', entry }, trigger)
+  }
+
+  function reportProblem(error: unknown) {
+    setProblem(error instanceof Error ? error.message : 'Could not save this change.')
   }
 
   async function save(command: Command) {
     const updated = await changeWorkspace(command)
     setEntries(updated)
     sync.current?.postMessage('changed')
-    setError('')
-    const messages: Record<Command['type'], string> = {
-      create: 'Folder created.',
-      import: 'Files imported.',
-      rename: 'Name updated.',
-      move: 'Item moved.',
-      star: 'Star updated.',
-      trash: 'Moved to Trash.',
-      restore: 'Item restored.',
-      delete: 'Item permanently deleted.'
-    }
-    setMessage(command.type === 'import' && command.files.length === 1 ? 'File imported.' : messages[command.type])
+    setProblem('')
+    setMessage(command.type === 'import' && command.items.length === 1 ? 'File imported.' : savedMessages[command.type])
   }
 
   async function run(command: Command) {
     try {
       await save(command)
+      // The item leaves this list, and the menu button that has the focus goes with it.
+      if (command.type === 'trash' || command.type === 'restore') document.getElementById('main-content')?.focus()
     } catch (error) {
-      setError(error instanceof Error ? error.message : 'Could not save this change.')
+      reportProblem(error)
     }
   }
 
-  function importFiles(files: FileList | null) {
-    if (files?.length && view === 'files' && ready) void run({ type: 'import', parentId, files: Array.from(files) })
+  function importItems(items: ImportItem[]) {
+    if (items.length > 0) void run({ type: 'import', parentId, items })
   }
 
   function download(entry: Entry) {
@@ -338,160 +195,22 @@ export default function FileManager() {
     setMessage(`Download started for ${entry.name}.`)
   }
 
-  function drop(event: DragEvent<HTMLElement>) {
-    if (!event.dataTransfer.types.includes('Files')) return
-    event.preventDefault()
-    dragDepth.current = 0
-    setDragging(false)
-    importFiles(event.dataTransfer.files)
-  }
-
   function changeSort(key: SortKey) {
     setSort(current => ({ key, descending: current.key === key ? !current.descending : key === 'updated' }))
   }
 
-  function itemActions(entry: Entry) {
-    const menu = activeMenu?.id === entry.id ? activeMenu : null
+  function runAction(action: ItemAction, entry: Entry, trigger: HTMLElement) {
+    if (action === 'download') download(entry)
+    else if (action === 'rename' || action === 'move' || action === 'delete')
+      openDialog({ mode: action, entry }, trigger)
+    else void run({ type: action, id: entry.id })
+  }
 
-    return (
-      <div
-        className="item-actions"
-        data-open={Boolean(menu)}
-        onBlur={event => {
-          if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget))
-            setActiveMenu(current => (current?.id === entry.id ? null : current))
-        }}
-        onKeyDown={event => {
-          if (event.key === 'Escape' && menu) {
-            event.currentTarget.querySelector('button')?.focus()
-            setActiveMenu(null)
-          }
-        }}
-      >
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="icon-button"
-          aria-label={`Actions for ${entry.name}`}
-          aria-expanded={Boolean(menu)}
-          aria-controls={menu ? `action-${entry.id}` : undefined}
-          onClick={event => {
-            if (menu) {
-              setActiveMenu(null)
-              return
-            }
-            event.currentTarget.focus({ preventScroll: true })
-            const { top, bottom } = event.currentTarget.getBoundingClientRect()
-            const below = top < 238 && window.innerHeight - bottom > top
-            const height = (below ? window.innerHeight - bottom : top) - 12
-            setActiveMenu({ id: entry.id, below, height })
-          }}
-        >
-          <Ellipsis size={20} />
-        </Button>
-        {menu && (
-          <div
-            id={`action-${entry.id}`}
-            className="action-panel"
-            data-below={menu.below}
-            style={{ maxHeight: menu.height }}
-            onMouseDown={event => {
-              // Keep focus on the disclosure until the chosen action receives its click in WebKit.
-              if (event.button === 0 && event.target instanceof Element && event.target.closest('button'))
-                event.preventDefault()
-            }}
-          >
-            {view === 'trash' ? (
-              <>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  type="button"
-                  onClick={() => {
-                    setActiveMenu(null)
-                    void run({ type: 'restore', id: entry.id })
-                  }}
-                >
-                  <RotateCcw size={16} />
-                  Restore
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  type="button"
-                  className="danger-text"
-                  onClick={event => openDialog({ mode: 'delete', entry }, event.currentTarget)}
-                >
-                  <Trash2 size={16} />
-                  Delete permanently
-                </Button>
-              </>
-            ) : (
-              <>
-                {entry.kind === 'file' && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    type="button"
-                    onClick={() => {
-                      setActiveMenu(null)
-                      download(entry)
-                    }}
-                  >
-                    <Download size={16} />
-                    Download
-                  </Button>
-                )}
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  type="button"
-                  onClick={event => openDialog({ mode: 'rename', entry }, event.currentTarget)}
-                >
-                  <Pencil size={16} />
-                  Rename
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  type="button"
-                  onClick={event => openDialog({ mode: 'move', entry }, event.currentTarget)}
-                >
-                  <Move size={16} />
-                  Move
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  type="button"
-                  onClick={() => {
-                    setActiveMenu(null)
-                    void run({ type: 'star', id: entry.id })
-                  }}
-                >
-                  <Star size={16} />
-                  {entry.starred ? 'Remove star' : 'Star'}
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  type="button"
-                  className="danger-text"
-                  onClick={() => {
-                    setActiveMenu(null)
-                    void run({ type: 'trash', id: entry.id })
-                  }}
-                >
-                  <Trash2 size={16} />
-                  Move to Trash
-                </Button>
-              </>
-            )}
-          </div>
-        )}
-      </div>
-    )
+  const listing = {
+    entries: visible,
+    inTrash: view === 'trash',
+    openEntry,
+    renderActions: (entry: Entry) => <ItemMenu entry={entry} inTrash={view === 'trash'} onAction={runAction} />
   }
 
   return (
@@ -500,65 +219,38 @@ export default function FileManager() {
         Skip to files
       </a>
       <ArchiveNotice />
-      <header className="masthead">
-        <div className="shell masthead-inner">
-          <Link href="/" className="brand" aria-label="File Manager home">
-            <Image src="/assets/logos/document-stack.svg" alt="" width={36} height={36} priority />
-            <span>File Manager</span>
-          </Link>
-        </div>
-      </header>
+      <Masthead />
 
       <div className="shell workspace">
         <nav className="views" aria-label="Workspace">
-          {views.map(({ id, label, icon: ViewIcon }) => (
-            <Button
-              key={id}
-              type="button"
-              variant="ghost"
-              className="view-button"
-              aria-current={view === id ? 'page' : undefined}
-              onClick={() => openView(id)}
-            >
-              <ViewIcon size={16} aria-hidden />
-              {label}
-            </Button>
-          ))}
+          {(Object.keys(views) as View[]).map(id => {
+            const { label, icon: ViewIcon } = views[id]
+            return (
+              <Button
+                key={id}
+                type="button"
+                variant="ghost"
+                className="view-button"
+                aria-current={view === id ? 'page' : undefined}
+                onClick={() => open(id)}
+              >
+                <ViewIcon size={16} aria-hidden />
+                {label}
+              </Button>
+            )
+          })}
         </nav>
         <main id="main-content" className="content" tabIndex={-1}>
-          <nav className="breadcrumbs" aria-label="Folder path" hidden={view === 'files' && !parentId}>
-            <button
-              type="button"
-              className="breadcrumb-home"
-              onClick={() => openFolder(null)}
-              aria-current={view === 'files' && !parentId ? 'page' : undefined}
-            >
-              <FolderOpen size={17} aria-hidden />
-              <span>Workspace</span>
-            </button>
-            {view !== 'files' ? (
-              <>
-                <ChevronRight size={14} aria-hidden />
-                <span aria-current="page">{locationLabel}</span>
-              </>
-            ) : (
-              breadcrumbs.map((folder, index) => (
-                <span key={folder.id} className="breadcrumb-item">
-                  <ChevronRight size={14} aria-hidden />
-                  {index === breadcrumbs.length - 1 ? (
-                    <span aria-current="page">{folder.name}</span>
-                  ) : (
-                    <button type="button" onClick={() => openFolder(folder.id)}>
-                      {folder.name}
-                    </button>
-                  )}
-                </span>
-              ))
-            )}
-          </nav>
+          {(view !== 'files' || activeFolder) && (
+            <Breadcrumbs
+              folders={entryPath(parentId, byId)}
+              view={view === 'files' ? undefined : views[view].label}
+              openFolder={id => open('files', id)}
+            />
+          )}
           <PageHeader
             className="content-heading"
-            title={term ? 'Search results' : locationLabel}
+            title={term ? 'Search results' : (activeFolder?.name ?? views[view].label)}
             actions={
               view === 'files' && (
                 <div className="primary-actions">
@@ -580,7 +272,7 @@ export default function FileManager() {
                     ref={picker}
                     aria-label="Import files"
                     onChange={event => {
-                      importFiles(event.currentTarget.files)
+                      importItems(Array.from(event.currentTarget.files ?? [], file => ({ file, folders: [] })))
                       event.currentTarget.value = ''
                     }}
                   />
@@ -601,40 +293,30 @@ export default function FileManager() {
               />
             </div>
             <div className="layout-actions">
-              {layout === 'gallery' && visible.length > 0 && (
-                <NativeSelect
-                  visualSize="sm"
+              {visible.length > 0 && (
+                <select
+                  className="ui-select ui-select--sm"
                   aria-label="Sort files"
-                  value={sort.key + (sort.descending ? '-desc' : '')}
-                  onChange={event => {
-                    const choice = event.currentTarget.value
-                    const key = (Object.keys(labels) as SortKey[]).find(
-                      value => choice === value || choice === value + '-desc'
-                    )
-                    if (key) setSort({ key, descending: choice.endsWith('-desc') })
-                  }}
+                  value={sortOptions.findIndex(
+                    option => option.sort.key === sort.key && option.sort.descending === sort.descending
+                  )}
+                  onChange={event => setSort(sortOptions[Number(event.currentTarget.value)].sort)}
                 >
-                  <option value="updated-desc">Newest first</option>
-                  <option value="updated">Oldest first</option>
-                  <option value="name">Name A–Z</option>
-                  <option value="name-desc">Name Z–A</option>
-                  <option value="type">Type A–Z</option>
-                  <option value="type-desc">Type Z–A</option>
-                  <option value="size-desc">Largest first</option>
-                  <option value="size">Smallest first</option>
-                </NativeSelect>
+                  {sortOptions.map(({ label }, index) => (
+                    <option key={label} value={index}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
               )}
-              <div className="view-switch" role="group" aria-label="File layout">
+              <fieldset className="view-switch" aria-label="File layout">
                 <Button
                   variant="ghost"
                   size="icon"
                   type="button"
                   aria-label="Gallery view"
                   aria-pressed={layout === 'gallery'}
-                  onClick={() => {
-                    setActiveMenu(null)
-                    setLayout('gallery')
-                  }}
+                  onClick={() => setLayout('gallery')}
                 >
                   <LayoutGrid size={17} aria-hidden />
                 </Button>
@@ -644,143 +326,30 @@ export default function FileManager() {
                   type="button"
                   aria-label="List view"
                   aria-pressed={layout === 'list'}
-                  onClick={() => {
-                    setActiveMenu(null)
-                    setLayout('list')
-                  }}
+                  onClick={() => setLayout('list')}
                 >
                   <List size={18} aria-hidden />
                 </Button>
-              </div>
+              </fieldset>
             </div>
           </div>
-          {initialError && (
+          {(unavailable || problem) && (
             <p className="error-message" role="alert">
-              {initialError}
-            </p>
-          )}
-          {error && (
-            <p className="error-message" role="alert">
-              {error}
+              {unavailable || problem}
             </p>
           )}
           <p className="sr-only" aria-live="polite" role="status">
             {message}
           </p>
 
-          <section
-            className={`files-section${dragging ? ' dropping' : ''}`}
-            aria-label="Workspace contents"
-            onDragEnter={event => {
-              if (view !== 'files' || !ready || !event.dataTransfer.types.includes('Files')) return
-              event.preventDefault()
-              dragDepth.current += 1
-              setDragging(true)
-            }}
-            onDragOver={event => {
-              if (view === 'files' && ready && event.dataTransfer.types.includes('Files')) {
-                event.preventDefault()
-                event.dataTransfer.dropEffect = 'copy'
-              }
-            }}
-            onDragLeave={() => {
-              if (dragDepth.current > 0) dragDepth.current -= 1
-              if (dragDepth.current === 0) setDragging(false)
-            }}
-            onDrop={drop}
-          >
-            {dragging && <p className="drop-hint">Drop files to import them</p>}
-            {layout === 'gallery' &&
-              gallerySections
-                .filter(section => section.entries.length > 0)
-                .map(section => (
-                  <GallerySection
-                    key={section.kind}
-                    kind={section.kind}
-                    title={section.title}
-                    entries={section.entries}
-                    inTrash={view === 'trash'}
-                    openEntry={(entry, trigger) =>
-                      entry.kind === 'folder' ? openFolder(entry.id) : openDialog({ mode: 'preview', entry }, trigger)
-                    }
-                    renderActions={itemActions}
-                  />
-                ))}
-            {layout === 'list' && visible.length > 0 && (
-              <div className="file-surface">
-                <table className="file-table">
-                  <thead>
-                    <tr>
-                      {(Object.keys(labels) as SortKey[]).map(key => (
-                        <th
-                          scope="col"
-                          key={key}
-                          className={`column-${key}`}
-                          aria-sort={sort.key === key ? (sort.descending ? 'descending' : 'ascending') : undefined}
-                        >
-                          <button type="button" onClick={() => changeSort(key)}>
-                            {labels[key]}
-                            {sort.key === key && (
-                              <ArrowDown size={13} className={sort.descending ? '' : 'sort-up'} aria-hidden />
-                            )}
-                          </button>
-                        </th>
-                      ))}
-                      <th scope="col" className="column-actions">
-                        <span className="sr-only">Actions</span>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {visible.map(entry => {
-                      const { Icon, tone } = itemIcon(entry)
-                      return (
-                        <tr key={entry.id}>
-                          <td className="column-name">
-                            <button
-                              className="file-name"
-                              type="button"
-                              disabled={view === 'trash'}
-                              onClick={event =>
-                                entry.kind === 'folder'
-                                  ? openFolder(entry.id)
-                                  : openDialog({ mode: 'preview', entry }, event.currentTarget)
-                              }
-                            >
-                              <span className={`item-icon ${tone}`}>
-                                <Icon size={18} aria-hidden />
-                              </span>
-                              <span>{entry.name}</span>
-                              {entry.starred && <Star className="star-indicator" size={14} aria-label="Starred" />}
-                            </button>
-                          </td>
-                          <td className="column-type">{entryType(entry)}</td>
-                          <td className="column-size">{entry.kind === 'file' ? formatBytes(entry.data.size) : '—'}</td>
-                          <td className="column-updated">{date.format(entry.updatedAt)}</td>
-                          <td className="column-actions">{itemActions(entry)}</td>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            )}
+          <section className={dragging ? 'files-section dropping' : 'files-section'} aria-label="Workspace contents">
+            {dragging && <p className="drop-hint">Drop files or folders to import them</p>}
+            {layout === 'gallery' && <Gallery {...listing} />}
+            {layout === 'list' && visible.length > 0 && <FileList {...listing} sort={sort} onSort={changeSort} />}
             {visible.length === 0 && (
               <div className="empty-state">
                 <FolderOpen size={26} aria-hidden />
-                <p>
-                  {initialError
-                    ? 'Workspace unavailable'
-                    : !ready
-                      ? 'Loading files…'
-                      : term
-                        ? 'No matching files'
-                        : view === 'trash'
-                          ? 'Trash is empty'
-                          : view === 'starred'
-                            ? 'No starred items yet'
-                            : 'This folder is empty'}
-                </p>
+                <p>{emptyMessage()}</p>
                 {ready && !term && view === 'files' && (
                   <Button variant="outline" type="button" onClick={() => picker.current?.click()}>
                     <Upload size={16} aria-hidden /> Import files
@@ -794,13 +363,10 @@ export default function FileManager() {
             <p>
               <CloudOff size={15} aria-hidden /> Files stay in this browser
             </p>
+            <Link href="/about/">About</Link>
             <Link href="/privacy/">Privacy</Link>
-            <span aria-hidden>·</span>
-            <a href="https://github.com/santi020k/file-manager">Project history</a>
-            <span aria-hidden>·</span>
-            <a href="https://santi020k.com/projects/">
-              More projects <ArrowRight size={13} aria-hidden />
-            </a>
+            <a href="https://github.com/santi020k/file-manager">Source code</a>
+            <a href="https://santi020k.com/projects/">More projects</a>
           </footer>
         </main>
       </div>

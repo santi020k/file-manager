@@ -11,26 +11,29 @@ interface EntryBase {
 
 export type Entry = EntryBase & ({ kind: 'folder' } | { kind: 'file'; data: Blob })
 
+/** A file to import, inside the folders it came from. An item without a file keeps an empty folder. */
+export interface ImportItem {
+  file: File | null
+  folders: string[]
+}
+
 export type Command =
   | { type: 'create'; parentId: FolderId; name: string }
-  | { type: 'import'; parentId: FolderId; files: File[] }
+  | { type: 'import'; parentId: FolderId; items: ImportItem[] }
   | { type: 'rename'; id: string; name: string }
   | { type: 'move'; id: string; parentId: FolderId }
   | { type: 'star' | 'trash' | 'restore' | 'delete'; id: string }
 
 export function entryPath(id: FolderId, byId: ReadonlyMap<string, Entry>): Entry[] {
-  const seen = new Set<string>()
-  const result: Entry[] = []
+  const path = new Set<Entry>()
+  let entry = id === null ? undefined : byId.get(id)
 
-  while (id !== null && !seen.has(id)) {
-    const entry = byId.get(id)
-    if (!entry) break
-    result.unshift(entry)
-    seen.add(id)
-    id = entry.parentId
+  while (entry && !path.has(entry)) {
+    path.add(entry)
+    entry = entry.parentId === null ? undefined : byId.get(entry.parentId)
   }
 
-  return result
+  return [...path].reverse()
 }
 
 export function isVisible(entry: Entry, byId: ReadonlyMap<string, Entry>) {
@@ -41,17 +44,36 @@ function requireFolder(id: FolderId, byId: ReadonlyMap<string, Entry>) {
   if (id === null) return
 
   const folder = byId.get(id)
-  if (!folder || folder.kind !== 'folder' || !isVisible(folder, byId)) {
+  if (folder?.kind !== 'folder' || !isVisible(folder, byId)) {
     throw new Error('That folder is no longer available.')
   }
 }
 
+const maxNameLength = 255
+// Slashes, colons, and control characters.
+const forbidden = /[/:\\\p{Cc}]/u
+
 function fileName(value: string) {
   const name = value.trim().normalize('NFC')
-  if (!name || name.length > 255 || /[/:\\\u0000-\u001f\u007f]/u.test(name) || name === '.' || name === '..') {
+  if (!name || name.length > maxNameLength || forbidden.test(name) || name === '.' || name === '..') {
     throw new Error('Enter a name of 1 to 255 characters without slashes or colons.')
   }
   return name
+}
+
+/** Shortens the name to fit, and keeps the extension of a file. */
+function fitName(name: string, file: boolean, suffix = '') {
+  const lastDot = name.lastIndexOf('.')
+  const dot = file && name.length - lastDot <= 20 ? lastDot : -1
+  const stem = dot > 0 ? name.slice(0, dot) : name
+  const extension = dot > 0 ? name.slice(dot) : ''
+  return `${stem.slice(0, maxNameLength - extension.length - suffix.length)}${suffix}${extension}`
+}
+
+/** Other systems allow names that this workspace rejects. Clean them, so one file cannot stop an import. */
+function importName(value: string, file: boolean) {
+  const name = value.normalize('NFC').split(forbidden).join('-').trim()
+  return !name || name === '.' || name === '..' ? 'Untitled' : fitName(name, file)
 }
 
 function nameTaken(entries: Entry[], parentId: FolderId, name: string, exclude?: string) {
@@ -67,16 +89,11 @@ function nameTaken(entries: Entry[], parentId: FolderId, name: string, exclude?:
 function availableName(entries: Entry[], parentId: FolderId, name: string, file: boolean) {
   if (!nameTaken(entries, parentId, name)) return name
 
-  const lastDot = name.lastIndexOf('.')
-  const dot = file && name.length - lastDot <= 20 ? lastDot : -1
-  const stem = dot > 0 ? name.slice(0, dot) : name
-  const extension = dot > 0 ? name.slice(dot) : ''
   let index = 2
   let alternate: string
 
   do {
-    const suffix = ` (${index})`
-    alternate = `${stem.slice(0, 255 - extension.length - suffix.length)}${suffix}${extension}`
+    alternate = fitName(name, file, ` (${index})`)
     index += 1
   } while (nameTaken(entries, parentId, alternate))
 
@@ -87,8 +104,45 @@ function newEntry(name: string, parentId: FolderId, updatedAt: number): EntryBas
   return { id: crypto.randomUUID(), parentId, name, updatedAt, starred: false, trashedAt: null }
 }
 
+function importItems(entries: Entry[], parentId: FolderId, items: ImportItem[], now: number) {
+  const updated = [...entries]
+  const folderIds = new Map<string, string>()
+
+  for (const { file, folders } of items) {
+    let target = parentId
+    let path = ''
+
+    for (const folder of folders) {
+      path += `/${folder}`
+      let id = folderIds.get(path)
+      if (!id) {
+        const name = availableName(updated, target, importName(folder, false), false)
+        const entry = newEntry(name, target, now)
+        updated.push({ ...entry, kind: 'folder' })
+        folderIds.set(path, entry.id)
+        id = entry.id
+      }
+      target = id
+    }
+
+    if (file) {
+      const name = availableName(updated, target, importName(file.name, true), true)
+      updated.push({ ...newEntry(name, target, now), kind: 'file', data: file })
+    }
+  }
+
+  return updated
+}
+
+/** An item trashed on its own stays in Trash when the folder around it is deleted. */
+function isDeletedWith(item: Entry, folderId: string, byId: ReadonlyMap<string, Entry>) {
+  const path = entryPath(item.id, byId)
+  const index = path.findIndex(parent => parent.id === folderId)
+  return index !== -1 && path.slice(index + 1).every(parent => parent.trashedAt === null)
+}
+
 export function applyCommand(entries: Entry[], command: Command, now = Date.now()): Entry[] {
-  const byId = new Map(entries.map(entry => [entry.id, entry]))
+  const byId = new Map(entries.map(item => [item.id, item]))
 
   if (command.type === 'create') {
     requireFolder(command.parentId, byId)
@@ -99,12 +153,7 @@ export function applyCommand(entries: Entry[], command: Command, now = Date.now(
 
   if (command.type === 'import') {
     requireFolder(command.parentId, byId)
-    const updated = [...entries]
-    for (const file of command.files) {
-      const name = availableName(updated, command.parentId, fileName(file.name), true)
-      updated.push({ ...newEntry(name, command.parentId, now), kind: 'file', data: file })
-    }
-    return updated
+    return importItems(entries, command.parentId, command.items, now)
   }
 
   const entry = byId.get(command.id)
@@ -116,7 +165,7 @@ export function applyCommand(entries: Entry[], command: Command, now = Date.now(
   if (command.type === 'delete' || command.type === 'restore') {
     if (entry.trashedAt === null) throw new Error('This item is no longer in Trash.')
     if (command.type === 'delete') {
-      return entries.filter(item => !entryPath(item.id, byId).some(parent => parent.id === entry.id))
+      return entries.filter(item => !isDeletedWith(item, entry.id, byId))
     }
 
     const original = entry.parentId === null ? undefined : byId.get(entry.parentId)
@@ -152,6 +201,32 @@ export function applyCommand(entries: Entry[], command: Command, now = Date.now(
     case 'trash':
       return replace({ trashedAt: now })
   }
+}
+
+export type SortKey = 'name' | 'type' | 'size' | 'updated'
+
+export interface Sort {
+  key: SortKey
+  descending: boolean
+}
+
+const collator = new Intl.Collator('en', { numeric: true, sensitivity: 'base' })
+
+function compareEntries(left: Entry, right: Entry, key: SortKey) {
+  const byName = collator.compare(left.name, right.name)
+  if (key === 'updated') return left.updatedAt - right.updatedAt || byName
+  if (key === 'type') return collator.compare(entryType(left), entryType(right)) || byName
+  if (key === 'size' && left.kind === 'file' && right.kind === 'file') return left.data.size - right.data.size || byName
+  return byName
+}
+
+/** Folders come first in either direction. */
+export function sortEntries(entries: Entry[], { key, descending }: Sort) {
+  const factor = descending ? -1 : 1
+  return entries.toSorted((left, right) => {
+    if (left.kind !== right.kind) return left.kind === 'folder' ? -1 : 1
+    return factor * compareEntries(left, right, key)
+  })
 }
 
 export function formatBytes(size: number) {

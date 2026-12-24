@@ -4,12 +4,14 @@ import { Button } from '@santi020k/lumen-react/components/button'
 import { Input } from '@santi020k/lumen-react/components/input'
 import { Download, FileText, X } from 'lucide-react'
 import Image from 'next/image'
-import { type FormEvent, type ReactNode, useEffect, useRef, useState } from 'react'
+import { type SubmitEvent, useEffect, useRef, useState } from 'react'
 
 import { type Command, canPreviewText, type Entry, entryPath, type FolderId, imageTypes, isVisible } from '../lib/files'
 
+type ItemMode = 'delete' | 'move' | 'rename'
+
 export type FileDialog =
-  { mode: 'create'; parentId: FolderId } | { mode: 'rename' | 'move' | 'delete' | 'preview'; entry: Entry }
+  { mode: 'create'; parentId: FolderId } | { mode: ItemMode; entry: Entry } | { mode: 'preview'; entry: Entry }
 
 interface Props {
   dialog: FileDialog
@@ -20,59 +22,40 @@ interface Props {
   onDownload: (entry: Entry) => void
 }
 
-const headings = {
-  create: 'New folder',
-  rename: 'Rename item',
-  move: 'Move item',
-  delete: 'Delete permanently',
-  preview: 'Preview'
+const forms = {
+  create: { heading: 'New folder', submit: 'Create folder' },
+  rename: { heading: 'Rename item', submit: 'Save name' },
+  move: { heading: 'Move item', submit: 'Move here' },
+  delete: { heading: 'Delete permanently', submit: 'Delete permanently' }
 }
 
-export default function WorkspaceDialog({ dialog, entries, returnFocus, onClose, onSubmit, onDownload }: Props) {
-  const ref = useRef<HTMLDialogElement>(null)
-  const entry = 'entry' in dialog ? dialog.entry : undefined
-  const [name, setName] = useState(entry?.name ?? '')
-  const [destination, setDestination] = useState(entry?.parentId ?? '')
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [content, setContent] = useState<{ kind: 'text' | 'image' | 'error'; value: string } | null>(null)
+const unreadable = { kind: 'error', value: 'This file could not be previewed. Download it to open it.' } as const
+
+function Preview({ entry }: { entry: Entry }) {
+  const [content, setContent] = useState<{ kind: 'error' | 'image' | 'text'; value: string } | null>(null)
 
   useEffect(() => {
-    const modal = ref.current
-    modal?.showModal()
-
-    return () => {
-      modal?.close()
-      if (returnFocus.isConnected) returnFocus.focus()
-    }
-  }, [returnFocus])
-
-  useEffect(() => {
-    if (dialog.mode !== 'preview' || !entry || entry.kind !== 'file') return
-    const data = entry.data
+    if (entry.kind !== 'file') return
+    const { data } = entry
     let active = true
     const raster = imageTypes.has(data.type) ? URL.createObjectURL(data) : ''
-    const text = canPreviewText(entry)
 
     if (raster) {
       // Load and clean up the object URL in the same effect.
       void Promise.resolve().then(() => {
         if (active) setContent({ kind: 'image', value: raster })
       })
-    } else if (text) {
+    } else if (canPreviewText(entry)) {
       const limit = 64 * 1024
       void data
         .slice(0, limit)
         .text()
         .then(value => {
-          if (active)
-            setContent({
-              kind: 'text',
-              value: value + (data.size > limit ? '\n\n[Preview shows the first 64 KB.]' : '')
-            })
+          const note = data.size > limit ? '\n\n[Preview shows the first 64 KB.]' : ''
+          if (active) setContent({ kind: 'text', value: value + note })
         })
         .catch(() => {
-          if (active) setContent({ kind: 'error', value: 'This file could not be previewed.' })
+          if (active) setContent(unreadable)
         })
     }
 
@@ -80,76 +63,90 @@ export default function WorkspaceDialog({ dialog, entries, returnFocus, onClose,
       active = false
       if (raster) URL.revokeObjectURL(raster)
     }
-  }, [dialog.mode, entry])
+  }, [entry])
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (busy) return
+  if (content?.kind === 'image') {
+    return (
+      <div className="preview-image">
+        <Image
+          unoptimized
+          fill
+          sizes="75vw"
+          src={content.value}
+          alt={entry.name}
+          onError={() => setContent(unreadable)}
+        />
+      </div>
+    )
+  }
+  if (content?.kind === 'text') return <pre>{content.value}</pre>
+  return (
+    <p className="preview-placeholder">
+      <FileText size={28} aria-hidden />
+      {content?.value ?? 'No preview for this type of file. Download it to open it.'}
+    </p>
+  )
+}
 
-    let command: Command
-    if (dialog.mode === 'create') command = { type: 'create', name, parentId: dialog.parentId }
-    else if (dialog.mode === 'rename') command = { type: 'rename', id: dialog.entry.id, name }
-    else if (dialog.mode === 'move') command = { type: 'move', id: dialog.entry.id, parentId: destination || null }
-    else if (dialog.mode === 'delete') command = { type: 'delete', id: dialog.entry.id }
-    else return
+/** Every visible folder except the item itself and the folders inside it. */
+function destinations(entries: Entry[], item: Entry) {
+  const byId = new Map(entries.map(entry => [entry.id, entry]))
+  return entries
+    .filter(entry => entry.kind === 'folder' && isVisible(entry, byId))
+    .map(entry => ({ id: entry.id, path: entryPath(entry.id, byId) }))
+    .filter(({ path }) => path.every(folder => folder.id !== item.id))
+    .map(({ id, path }) => ({ id, label: path.map(folder => folder.name).join(' / ') }))
+}
 
-    setBusy(true)
-    setError('')
-    try {
-      await onSubmit(command)
-      onClose()
-    } catch (error) {
-      setError(error instanceof Error ? error.message : 'Could not save this change.')
-      setBusy(false)
+export default function WorkspaceDialog({ dialog, entries, returnFocus, onClose, onSubmit, onDownload }: Props) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const [name, setName] = useState(dialog.mode === 'rename' ? dialog.entry.name : '')
+  const [destination, setDestination] = useState(dialog.mode === 'move' ? (dialog.entry.parentId ?? '') : '')
+  const [problem, setProblem] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    const modal = ref.current
+    modal?.showModal()
+    modal?.querySelector<HTMLElement>('[data-initial-focus]')?.focus()
+
+    return () => {
+      modal?.close()
+      // A deleted item takes its menu button with it.
+      const target = returnFocus.isConnected ? returnFocus : document.getElementById('main-content')
+      target?.focus()
+    }
+  }, [returnFocus])
+
+  function command(): Command | null {
+    switch (dialog.mode) {
+      case 'create':
+        return { type: 'create', name, parentId: dialog.parentId }
+      case 'rename':
+        return { type: 'rename', id: dialog.entry.id, name }
+      case 'move':
+        return { type: 'move', id: dialog.entry.id, parentId: destination || null }
+      case 'delete':
+        return { type: 'delete', id: dialog.entry.id }
+      default:
+        return null
     }
   }
 
-  const title = dialog.mode === 'preview' ? entry?.name : headings[dialog.mode]
-  let body: ReactNode
-  if (dialog.mode === 'create' || dialog.mode === 'rename') {
-    body = (
-      <label className="field-label">
-        {dialog.mode === 'create' ? 'Folder name' : 'Name'}
-        <Input
-          autoFocus
-          type="text"
-          maxLength={255}
-          required
-          value={name}
-          onChange={event => setName(event.target.value)}
-        />
-      </label>
-    )
-  } else if (dialog.mode === 'move') {
-    const byId = new Map(entries.map(item => [item.id, item]))
-    const folders = entries.filter(
-      candidate =>
-        candidate.kind === 'folder' &&
-        isVisible(candidate, byId) &&
-        !entryPath(candidate.id, byId).some(parent => parent.id === dialog.entry.id)
-    )
-    body = (
-      <label className="field-label">
-        Destination
-        <select autoFocus value={destination} onChange={event => setDestination(event.target.value)}>
-          <option value="">All files</option>
-          {folders.map(folder => (
-            <option value={folder.id} key={folder.id}>
-              {entryPath(folder.id, byId)
-                .map(parent => parent.name)
-                .join(' / ')}
-            </option>
-          ))}
-        </select>
-      </label>
-    )
-  } else if (dialog.mode === 'delete') {
-    body = (
-      <p className="dialog-copy">
-        Permanently delete <strong>{dialog.entry.name}</strong>
-        {dialog.entry.kind === 'folder' ? ' and all its contents' : ''}?
-      </p>
-    )
+  async function submit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const change = command()
+    if (busy || !change) return
+
+    setBusy(true)
+    setProblem('')
+    try {
+      await onSubmit(change)
+      onClose()
+    } catch (error) {
+      setProblem(error instanceof Error ? error.message : 'Could not save this change.')
+      setBusy(false)
+    }
   }
 
   return (
@@ -160,11 +157,14 @@ export default function WorkspaceDialog({ dialog, entries, returnFocus, onClose,
       onCancel={event => {
         if (busy) event.preventDefault()
       }}
-      onClose={onClose}
+      onClose={event => {
+        // React's development mode closes and reopens the dialog, and the event arrives after that.
+        if (!event.currentTarget.open) onClose()
+      }}
     >
       <div className="dialog-inner">
         <header className="dialog-heading">
-          <h2 id="file-dialog-title">{title}</h2>
+          <h2 id="file-dialog-title">{dialog.mode === 'preview' ? dialog.entry.name : forms[dialog.mode].heading}</h2>
           <Button
             type="button"
             variant="ghost"
@@ -174,59 +174,79 @@ export default function WorkspaceDialog({ dialog, entries, returnFocus, onClose,
             disabled={busy}
             onClick={onClose}
           >
-            <X size={20} />
+            <X size={20} aria-hidden />
           </Button>
         </header>
-        {dialog.mode === 'preview' && entry ? (
+        {dialog.mode === 'preview' ? (
           <>
             <div className="preview" aria-live="polite">
-              {content?.kind === 'image' ? (
-                <div className="preview-image">
-                  <Image unoptimized fill sizes="75vw" src={content.value} alt={entry.name} />
-                </div>
-              ) : content?.kind === 'text' ? (
-                <pre>{content.value}</pre>
-              ) : (
-                <p className="preview-placeholder">
-                  <FileText size={28} aria-hidden />
-                  {content?.value ?? 'Download this file to open it.'}
-                </p>
-              )}
+              <Preview entry={dialog.entry} />
             </div>
             <footer className="dialog-actions">
-              <Button type="button" onClick={() => onDownload(entry)}>
-                <Download size={16} /> Download
+              <Button type="button" onClick={() => onDownload(dialog.entry)}>
+                <Download size={16} aria-hidden /> Download
               </Button>
             </footer>
           </>
         ) : (
           <form onSubmit={submit} className="dialog-form">
-            {body}
-            {error && (
+            {(dialog.mode === 'create' || dialog.mode === 'rename') && (
+              <div className="field">
+                <label htmlFor="item-name">{dialog.mode === 'create' ? 'Folder name' : 'Name'}</label>
+                <Input
+                  id="item-name"
+                  data-initial-focus
+                  type="text"
+                  maxLength={255}
+                  required
+                  autoComplete="off"
+                  value={name}
+                  onChange={event => setName(event.target.value)}
+                />
+              </div>
+            )}
+            {dialog.mode === 'move' && (
+              <div className="field">
+                <label htmlFor="item-destination">Destination</label>
+                <select
+                  id="item-destination"
+                  data-initial-focus
+                  className="ui-select"
+                  value={destination}
+                  onChange={event => setDestination(event.target.value)}
+                >
+                  <option value="">All files</option>
+                  {destinations(entries, dialog.entry).map(({ id, label }) => (
+                    <option value={id} key={id}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+            {dialog.mode === 'delete' && (
+              <p className="dialog-copy">
+                Permanently delete <strong>{dialog.entry.name}</strong>
+                {dialog.entry.kind === 'folder' && ' and all its contents'}? You cannot undo this.
+              </p>
+            )}
+            {problem && (
               <p className="error-message" role="alert">
-                {error}
+                {problem}
               </p>
             )}
             <footer className="dialog-actions">
               <Button
                 type="button"
                 variant="outline"
-                autoFocus={dialog.mode === 'delete'}
+                data-initial-focus={dialog.mode === 'delete' || undefined}
                 disabled={busy}
                 onClick={onClose}
               >
                 Cancel
               </Button>
               <Button type="submit" variant={dialog.mode === 'delete' ? 'destructive' : 'default'} disabled={busy}>
-                {busy
-                  ? 'Saving…'
-                  : dialog.mode === 'create'
-                    ? 'Create folder'
-                    : dialog.mode === 'rename'
-                      ? 'Save name'
-                      : dialog.mode === 'move'
-                        ? 'Move here'
-                        : 'Delete permanently'}
+                {busy ? 'Saving…' : forms[dialog.mode].submit}
               </Button>
             </footer>
           </form>

@@ -15,9 +15,9 @@ test('imports file content and gives same-name files distinct names', async () =
     {
       type: 'import',
       parentId: 'a',
-      files: [
-        new File(['alpha'], 'Note.txt', { type: 'text/plain' }),
-        new File(['beta'], 'note.txt', { type: 'text/plain' })
+      items: [
+        { file: new File(['alpha'], 'Note.txt', { type: 'text/plain' }), folders: [] },
+        { file: new File(['beta'], 'note.txt', { type: 'text/plain' }), folders: [] }
       ]
     },
     123
@@ -72,4 +72,67 @@ test('restoring into a missing parent returns a file to the workspace root', () 
   const restored = applyCommand(unavailable, { type: 'restore', id: 'b' })
   assert.equal(restored[1].parentId, null)
   assert.equal(isVisible(restored[1], index(restored)), true)
+})
+
+test('imports dropped folders with their structure beside a folder of the same name', () => {
+  const file = new File(['beach'], 'Beach.jpg', { type: 'image/jpeg' })
+  const entries = applyCommand([folder('a', 'Photos')], {
+    type: 'import',
+    parentId: null,
+    items: [
+      { file: null, folders: ['Photos'] },
+      { file: null, folders: ['Photos', 'Empty'] },
+      { file, folders: ['Photos', 'Trips'] },
+      { file, folders: ['Photos'] }
+    ]
+  })
+
+  const paths = entries.map(entry =>
+    entryPath(entry.id, index(entries))
+      .map(parent => parent.name)
+      .join('/')
+  )
+  assert.deepEqual(paths, [
+    'Photos',
+    'Photos (2)',
+    'Photos (2)/Empty',
+    'Photos (2)/Trips',
+    'Photos (2)/Trips/Beach.jpg',
+    'Photos (2)/Beach.jpg'
+  ])
+})
+
+test('cleans names from other systems instead of rejecting the import', () => {
+  const names = ['Call 10:30.txt', '..', `${'long'.repeat(80)}.txt`]
+  const entries = applyCommand([], {
+    type: 'import',
+    parentId: null,
+    items: names.map(name => ({ file: new File([''], name), folders: [] }))
+  })
+
+  assert.deepEqual(
+    entries.map(entry => entry.name),
+    ['Call 10-30.txt', 'Untitled', `${'long'.repeat(63).slice(0, 251)}.txt`]
+  )
+})
+
+test('deleting a folder keeps items that were moved to Trash on their own', () => {
+  const entries = [
+    folder('a', 'Sources'),
+    folder('b', 'Photos', 'a'),
+    folder('c', 'Drafts', 'a'),
+    folder('d', 'Old', 'c')
+  ]
+  const trashed = applyCommand(applyCommand(entries, { type: 'trash', id: 'c' }), { type: 'trash', id: 'a' })
+  const remaining = applyCommand(trashed, { type: 'delete', id: 'a' })
+
+  assert.deepEqual(
+    remaining.map(entry => entry.name),
+    ['Drafts', 'Old']
+  )
+  const restored = applyCommand(remaining, { type: 'restore', id: 'c' })
+  assert.deepEqual(
+    entryPath('d', index(restored)).map(entry => entry.name),
+    ['Drafts', 'Old']
+  )
 })

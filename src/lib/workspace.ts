@@ -42,7 +42,7 @@ function starterEntries(palette: Blob | null): Entry[] {
             '',
             'This sample workspace includes a few files you can open, move, rename, or download.',
             '',
-            'Add your own files with Import files or drop them onto the file list.',
+            'Add your own files with Import files, or drop files and folders onto the file list.',
             'Organize them in folders, mark useful files with a star, or find them with search.',
             'Items moved to Trash can be restored until you permanently delete them.',
             '',
@@ -104,48 +104,88 @@ function starterEntries(palette: Blob | null): Entry[] {
   return entries
 }
 
-function openDatabase(initialEntries: StoredEntry[]): Promise<IDBDatabase> {
+/** Opens the workspace. Without entries for a first visit, it resolves to null instead of creating one. */
+function openDatabase(initialEntries: StoredEntry[] | null): Promise<IDBDatabase | null> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(databaseName, 1)
+    let missing = false
 
     request.onupgradeneeded = () => {
+      if (!initialEntries) {
+        missing = true
+        request.transaction?.abort()
+        return
+      }
       const store = request.result.createObjectStore(storeName, { keyPath: 'id' })
       for (const entry of initialEntries) store.add(entry)
     }
 
     request.onsuccess = () => resolve(request.result)
-    request.onerror = () => reject(request.error)
+    request.onerror = event => {
+      if (!missing) {
+        reject(request.error)
+        return
+      }
+      // Firefox reports the aborted upgrade as an uncaught error unless this handles it.
+      event.preventDefault()
+      resolve(null)
+    }
     request.onblocked = () => reject(new Error('Close other File Manager tabs and try again.'))
   })
 }
 
+async function createDatabase() {
+  const palette = await fetch('/samples/studio-palette.png')
+    .then(response => (response.ok ? response.blob() : null))
+    .catch(() => null)
+  // Store portable byte buffers. Existing workspaces can still contain blobs.
+  const initialEntries = await Promise.all(
+    starterEntries(palette).map(async entry =>
+      entry.kind === 'file' ? { ...entry, data: await fileBytes(entry.data) } : entry
+    )
+  )
+  return openDatabase(initialEntries)
+}
+
 let databasePromise: Promise<IDBDatabase> | undefined
 
+async function connect() {
+  // A returning visitor's workspace opens without loading the starter files.
+  const database = (await openDatabase(null)) ?? (await createDatabase())
+  if (!database) throw new Error('The workspace could not be created.')
+  database.onversionchange = () => {
+    database.close()
+    databasePromise = undefined
+  }
+  return database
+}
+
 function connection() {
-  if (!databasePromise) {
-    databasePromise = (async () => {
-      // Only a new store consumes these bytes. Subsequent reads reuse stored files.
-      const palette = await fetch('/samples/studio-palette.png')
-        .then(response => (response.ok ? response.blob() : null))
-        .catch(() => null)
-      // Store portable byte buffers. Existing workspaces can still contain blobs.
-      const initialEntries = await Promise.all(
-        starterEntries(palette).map(async entry =>
-          entry.kind === 'file' ? { ...entry, data: await fileBytes(entry.data) } : entry
-        )
-      )
-      const database = await openDatabase(initialEntries)
-      database.onversionchange = () => {
-        database.close()
-        databasePromise = undefined
-      }
-      return database
-    })().catch((error: unknown) => {
-      databasePromise = undefined
-      throw error
+  databasePromise ??= connect().catch((error: unknown) => {
+    databasePromise = undefined
+    throw error
+  })
+  return databasePromise
+}
+
+async function importedBytes(file: File) {
+  try {
+    return await fileBytes(file)
+  } catch (error) {
+    throw new Error(`“${file.name}” could not be read. Check that you can still open it, then import it again.`, {
+      cause: error
     })
   }
-  return databasePromise
+}
+
+/** Browsers word storage failures differently, and some give no message at all. */
+function saveError(cause: unknown) {
+  if (!(cause instanceof DOMException)) return cause ?? new Error('The workspace change could not be saved.')
+  const message =
+    cause.name === 'QuotaExceededError'
+      ? 'There is no space left for this workspace. Permanently delete items from Trash or free space on this device, then try again.'
+      : 'This browser could not save the change. Reload the page, then try again.'
+  return new Error(message, { cause })
 }
 
 export async function readWorkspace() {
@@ -158,12 +198,34 @@ export async function readWorkspace() {
   })
 }
 
-export async function changeWorkspace(command: Command) {
-  const database = await connection()
-  const imported = new Map<Blob, FileBytes>()
-  if (command.type === 'import') {
-    for (const file of command.files) imported.set(file, await fileBytes(file))
+/** Writes only the entries that the command changed. */
+function saveChanges(store: IDBObjectStore, stored: StoredEntry[], command: Command, imported: Map<Blob, FileBytes>) {
+  const entries = stored.map(restoreEntry)
+  const result = applyCommand(entries, command)
+  const previous = new Map(entries.map(entry => [entry.id, entry]))
+  const storedFiles = new Map(stored.flatMap(entry => (entry.kind === 'file' ? [[entry.id, entry.data]] : [])))
+
+  for (const entry of result.filter(item => previous.get(item.id) !== item)) {
+    if (entry.kind === 'folder') {
+      store.put(entry)
+      continue
+    }
+    const data = imported.get(entry.data) ?? storedFiles.get(entry.id)
+    if (!data) throw new Error('The file content could not be saved.')
+    store.put({ ...entry, data })
   }
+
+  const kept = new Set(result.map(entry => entry.id))
+  for (const { id } of entries) if (!kept.has(id)) store.delete(id)
+  return result
+}
+
+export async function changeWorkspace(command: Command) {
+  const files = command.type === 'import' ? command.items.flatMap(({ file }) => file ?? []) : []
+  const imported = new Map<Blob, FileBytes>(
+    await Promise.all(files.map(async file => [file, await importedBytes(file)] as const))
+  )
+  const database = await connection()
 
   return new Promise<Entry[]>((resolve, reject) => {
     const transaction = database.transaction(storeName, 'readwrite')
@@ -174,24 +236,7 @@ export async function changeWorkspace(command: Command) {
 
     request.onsuccess = () => {
       try {
-        const stored = request.result as StoredEntry[]
-        const entries = stored.map(restoreEntry)
-        result = applyCommand(entries, command)
-        const previous = new Map(entries.map(entry => [entry.id, entry]))
-        const storedFiles = new Map(stored.flatMap(entry => (entry.kind === 'file' ? [[entry.id, entry.data]] : [])))
-        for (const entry of result) {
-          if (previous.get(entry.id) !== entry) {
-            if (entry.kind === 'folder') {
-              store.put(entry)
-            } else {
-              const data = imported.get(entry.data) ?? storedFiles.get(entry.id)
-              if (!data) throw new Error('The file content could not be saved.')
-              store.put({ ...entry, data })
-            }
-          }
-          previous.delete(entry.id)
-        }
-        for (const removedId of previous.keys()) store.delete(removedId)
+        result = saveChanges(store, request.result as StoredEntry[], command, imported)
       } catch (error) {
         failure = error
         transaction.abort()
@@ -199,7 +244,6 @@ export async function changeWorkspace(command: Command) {
     }
 
     transaction.oncomplete = () => resolve(result)
-    transaction.onabort = () =>
-      reject(failure ?? transaction.error ?? new Error('The workspace change could not be saved.'))
+    transaction.onabort = () => reject(saveError(failure ?? transaction.error))
   })
 }
