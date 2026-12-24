@@ -1,84 +1,95 @@
-<p align="center"><img src="./public/assets/logos/document-stack.svg" alt="" width="56" height="56"></p>
+<p align="center"><img src="./public/assets/logos/document-stack.svg" alt="" width="64" height="64"></p>
 
 <h1 align="center">File Manager</h1>
 
-<p align="center">
-  <strong>A browser-local workspace for everyday files.</strong><br>
-  A 2024 technical assignment, preserved as a working demo by Santiago Molina.
-</p>
+<p align="center"><strong>Organize, preview, and download files in a workspace that stays in your browser.</strong></p>
 
 <p align="center">
-  <a href="https://file.santi020k.com/">Try the live demo</a> ·
+  <a href="https://file.santi020k.com/">Live demo</a> ·
+  <a href="https://file.santi020k.com/about/">About</a> ·
   <a href="#run-locally">Run locally</a> ·
-  <a href="#how-it-works">How it works</a> ·
-  <a href="https://santi020k.com/">Santiago Molina</a>
+  <a href="./CHANGELOG.md">Changelog</a>
 </p>
 
 <p align="center">
-  <img src="./docs/assets/workspace.png" alt="File Manager showing workspace navigation, compact folders, and a gallery with image and text previews" width="1200">
+  <a href="https://file.santi020k.com/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/workspace-dark.png">
+      <img src="./docs/assets/workspace.png" alt="File Manager with folders, and a gallery that previews an image, a table, and a text file" width="1200">
+    </picture>
+  </a>
 </p>
 
-## From technical test to archive
+> [!NOTE]
+> **This project is archived.** It was a technical test from March 2024. The demo stays online and works without an account, but it gets no new features or support, and it has no successor. My current work is at [santi020k.com](https://santi020k.com/projects/).
 
-I built the original File Manager in March 2024 for a technical test. The prototype explored choosing and moving files across cloud storage services. For the archive, I rebuilt the core workflows around browser storage and used Lumen 6 to update the interface. The demo opens with sample files and needs no account.
+## What still works
+
+| Workflow             | Details                                                                                              |
+| :------------------- | :--------------------------------------------------------------------------------------------------- |
+| Import               | Choose files from your device, or drop files and whole folders onto the page.                        |
+| Organize             | Create nested folders, rename or move items, and star the ones you use most.                         |
+| Find                 | Search by name, sort, switch between gallery and list, or open the Starred view.                     |
+| Preview and download | Read text files and common image formats in the page, and download any file exactly as you added it. |
+| Clean up             | Send items to Trash, restore them, or permanently delete them.                                       |
+
+The demo opens with sample files. It works with a keyboard or touch, names its controls for screen readers, and follows the light or dark setting of your device.
+
+## What is gone
+
+The 2024 prototype explored choosing files from cloud storage services and moving them between services. For the archive, I rebuilt it around browser storage, so sign-in and the cloud connections were removed. Nothing you add is uploaded, backed up, or synced.
 
 [Browse the original prototype](https://github.com/santi020k/file-manager/tree/4412804) · [View the original Figma design](https://www.figma.com/file/MfvkJvYPDB5Hd49JTqhSMy/File-manager)
 
-## What you can try
-
-| Workflow             | Details                                                                                         |
-| :------------------- | :---------------------------------------------------------------------------------------------- |
-| Import               | Choose files from your device or drop them into the workspace.                                  |
-| Organize             | Create nested folders, rename or move items, and star frequently used files.                    |
-| Find                 | Search by name, sort files, switch between gallery and list, or open the Starred view.          |
-| Preview and download | Preview text and supported raster images, then download the original file when you need a copy. |
-| Clean up             | Send files and folders to Trash, restore them, or permanently delete them.                      |
-
-Open the sample guide to test previews, or create a folder and import a file. Refresh the page to see the workspace persist.
-
 ## How it works
 
-The Next.js application uses Lumen 6 components and exports static HTML and assets. IndexedDB stores each file alongside its workspace metadata and commits changes atomically. Cloudflare Workers serves the static export at the demo URL. `src/site.ts` describes each page once, and [`@santi020k/og`](https://og.santi020k.com/) turns that into the page metadata, structured data, social cards, and icons.
+- **Storage.** IndexedDB holds each file next to its name, folder, and star. A change saves completely or not at all, and other open tabs update with it. The code is in [`src/lib`](./src/lib).
+- **Interface.** Next.js exports static HTML. The controls come from [Lumen UI](https://lumen.santi020k.com/) 7.
+- **Hosting.** Cloudflare Workers serves the export with the security headers in [`public/_headers`](./public/_headers).
+- **Metadata.** [`src/site.ts`](./src/site.ts) describes each page once. [`@santi020k/og`](https://og.santi020k.com/) turns that into the page metadata, structured data, social cards, and icons.
 
-The workspace is tied to this site and browser profile. Clearing site data removes local files, so download copies of files you need to keep elsewhere.
+Your workspace belongs to one site address and browser profile. Clearing site data removes it, so download a copy of any file you need to keep.
 
 ## Run locally
 
-Requires Node.js 22.18 or later and pnpm, which Corepack or `npm install -g pnpm` provides. `package.json` pins the pnpm version.
+You need Node.js 22.18 or later and [pnpm](https://pnpm.io/installation). There are no environment variables to set.
 
 ```sh
 pnpm install
 pnpm dev
 ```
 
-Open [localhost:3000](http://localhost:3000). The workspace opens with sample data and has no required environment variables.
+Open [localhost:3000](http://localhost:3000).
 
-[Quality](https://quality.santi020k.com/) runs every check and the Git hooks. Install the version in `.quality-version`, then install the hooks once:
+| Command         | Purpose                                                                                  |
+| :-------------- | :--------------------------------------------------------------------------------------- |
+| `pnpm build`    | Export the site to `out/`.                                                               |
+| `pnpm preview`  | Serve `out/` with the production headers at [127.0.0.1:4173](http://127.0.0.1:4173).     |
+| `pnpm test`     | Test the file operations.                                                                |
+| `pnpm test:e2e` | Test the export in Chromium and WebKit: workflow, storage, accessibility, and layout.    |
+| `pnpm check`    | Run TypeScript.                                                                          |
+| `pnpm lint:fix` | Apply safe fixes and format with [Pawl](https://pawl.santi020k.com/).                    |
+| `pnpm og`       | Regenerate the social cards and icons after a change to `src/site.ts` or `og.config.ts`. |
+
+Run `pnpm test:e2e:install` once to download the browsers for `pnpm test:e2e`.
+
+### Checks and Git hooks
+
+[Quality](https://quality.santi020k.com/) runs every check in one command. Install the version in `.quality-version`, then the hooks:
 
 ```sh
 curl --proto '=https' --tlsv1.2 -fsSL \
   https://raw.githubusercontent.com/santi020k/quality/v4.5.1/install.sh \
   | sh -s -- santi020k/quality v4.5.1
 pnpm hooks:install
+quality check
 ```
 
-A checkout that ran the earlier Husky hooks still points Git at them, so run `git config --unset core.hooksPath` before `pnpm hooks:install`.
-
-Commits follow [Conventional Commits](https://www.conventionalcommits.org/). `pnpm commit` writes one with a prompt, and the `commit-msg` hook checks it.
-
-| Command         | Purpose                                                                               |
-| :-------------- | :------------------------------------------------------------------------------------ |
-| `quality check` | Run the whole gate: lint, spelling, types, tests, the build, and its metadata audit.  |
-| `pnpm lint`     | Lint and check formatting with Pawl and Biome.                                        |
-| `pnpm lint:fix` | Apply safe fixes and format.                                                          |
-| `pnpm check`    | Run TypeScript checks.                                                                |
-| `pnpm test`     | Test file operations and their edge cases.                                            |
-| `pnpm build`    | Export the workspace to `out/` for static hosting.                                    |
-| `pnpm og`       | Regenerate the social cards and icons after changing `src/site.ts` or `og.config.ts`. |
+A checkout that used the earlier Husky hooks needs `git config --unset core.hooksPath` before `pnpm hooks:install`. Commits follow [Conventional Commits](https://www.conventionalcommits.org/), and `pnpm commit` writes one with a prompt.
 
 ## Deploy
 
-Each push to `main` runs `.github/workflows/deploy.yml`. `quality deploy` deploys the site only when a file it is built from changed since its last successful deployment, so changes to documentation, CI, or tests deploy nothing. It exports the site, deploys it with the checked-in Wrangler configuration, checks that the pages answer and serve the new commit, and records the deployment on GitHub. The workflow needs the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets of an account authorized for the demo domain.
+A push to `main` runs [`deploy.yml`](./.github/workflows/deploy.yml). It deploys only when a file that the site is built from changed, then checks that the live pages serve the new commit. The workflow needs the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets.
 
 ```sh
 quality deploy plan      # What would deploy, and why
