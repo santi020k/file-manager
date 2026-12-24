@@ -17,25 +17,28 @@
     "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test tests/*.test.ts"
   },
   "dependencies": {
-    "@santi020k/lumen-react": "^6.1.0",
-    "lucide-react": "^1.94.0",
+    "@santi020k/lumen-react": "^7.0.0",
+    "lucide-react": "^1.95.0",
     "next": "16.5.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@biomejs/biome": "2.6.11",
+    "@playwright/test": "1.66.1",
     "@santi020k/commitprompt": "2.1.0",
     "@santi020k/og": "2.0.1",
     "@santi020k/pawl": "1.1.0",
     "@santi020k/pawl-policy": "1.1.0",
+    "@santi020k/site": "1.0.0",
     "@santi020k/tilde": "1.1.0",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "knip": "6.57.0",
     "typescript": "^7.1.2",
-    "wrangler": "4.176.0"
+    "wrangler": "4.177.0"
   },
   "packageManager": "pnpm@12.30.1",
   "engines": {
