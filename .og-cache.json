@@ -3,20 +3,26 @@
   "entries": {
     "home.webp": {
       "baseDirectory": "public/og",
-      "digest": "bd0b19e1512104e3b3ea550e5471eb2e462ebaa45aaa4dce9eb196e6f576fa0b",
-      "fingerprint": "76fad878967fb68391291d3d9584f69dd2c1909f8d3285b42f49dd37178cedb0",
+      "digest": "84e8a4cea950199d098d8922d008400072e309e7f263ac465f51dc13c38547fb",
+      "fingerprint": "9b4187a77a33630b6ca7d492aee221f8128d3385f11c9ee17cde0937536f7ea3",
       "output": "home.webp"
+    },
+    "about.webp": {
+      "baseDirectory": "public/og",
+      "digest": "6b074d902d8c2277cd98aad492a29076ef0695ef0241d8915ae1838a252cf440",
+      "fingerprint": "47e69063c5bebf9528c9540d08b2b2e966616e3251396884ebcb178e14df6cdd",
+      "output": "about.webp"
     },
     "privacy.webp": {
       "baseDirectory": "public/og",
       "digest": "b40c64f635164a31636b25a90b089f653d05de63209fdb72daf37f2d838bb286",
-      "fingerprint": "812d008540b5e66291252c76a4aab4602b05c0ed6cfd029ba6ef2df641eceb1d",
+      "fingerprint": "5584c9497e8ee98f2d7eed8344be33dd128590a9c632fa8cbc8d7283e7b5cb73",
       "output": "privacy.webp"
     },
     "terms.webp": {
       "baseDirectory": "public/og",
       "digest": "8c7653052bf901b38812eef5ed4d43f70d5c121ae99c8ee076b3c403905df018",
-      "fingerprint": "15298cec6ea67c7a6e975399af80e53bc73f118de35eb0ff03c4ade8e3a57572",
+      "fingerprint": "dafade386b2e4f83b11217d271134b6e1a3a7c320348b8dbed8acc2ea04d10f8",
       "output": "terms.webp"
     },
     "@icons:favicon.ico": {
@@ -60,6 +66,13 @@
       "fingerprint": "15bc2d129ee84d12780056b409f386b6e26a6eef62aa59919f4f143e1dd5abde",
       "directory": "@icons",
       "output": "icon-maskable-512.png"
+    },
+    "@icons:site.webmanifest": {
+      "baseDirectory": "public/icons",
+      "digest": "ace17ebed310493dd545e2af99876258ba50de696241494a775a61268194840d",
+      "fingerprint": "12fcc0387e42a621a156435c504b1a5567ab7138228a6236663989e2d8460eb0",
+      "directory": "@icons",
+      "output": "site.webmanifest"
     }
   },
   "generatorVersion": "2.0.1",

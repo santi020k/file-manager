@@ -7,7 +7,7 @@ export default defineAuditConfig({
   siteUrl: 'https://file.santi020k.com',
   maxImageBytes: 300_000,
   launch: {
-    requiredRoutes: ['/', '/privacy/', '/terms/'],
+    requiredRoutes: ['/', '/about/', '/privacy/', '/terms/'],
     maxTitleLength: 60,
     maxDescriptionLength: 160,
     requireUniqueDescriptions: true

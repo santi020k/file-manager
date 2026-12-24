@@ -1,6 +1,6 @@
 import { definePresetConfig } from '@santi020k/og/presets'
 
-import { home, privacy, site, terms } from './src/site.ts'
+import { about, home, privacy, site, terms } from './src/site.ts'
 
 const logo = 'public/assets/logos/document-stack.svg'
 
@@ -10,13 +10,20 @@ export default definePresetConfig({
   outputDirectory: 'public/og',
   cards: [
     site.card(home, {
-      data: page => ({
-        title: page.title,
+      data: () => ({
+        title: 'File Manager',
         description: 'A browser-local workspace for everyday files. No account needed.',
         badge: 'Archived demo',
         variant: 'screenshot',
         image: 'docs/assets/workspace.png',
         address: 'file.santi020k.com'
+      })
+    }),
+    site.card(about, {
+      data: page => ({
+        title: page.title,
+        description: 'A 2024 technical test, rebuilt to run entirely in the browser.',
+        badge: 'Archived project'
       })
     }),
     site.card(privacy, {
@@ -39,5 +46,20 @@ export default definePresetConfig({
     theme: 'forest',
     variant: 'product'
   },
-  icons: { source: logo, outputDirectory: 'public/icons', background: '#ffffff' }
+  icons: {
+    source: logo,
+    outputDirectory: 'public/icons',
+    background: '#ffffff',
+    manifest: {
+      name: 'File Manager',
+      shortName: 'Files',
+      description: 'A browser-local workspace for everyday files.',
+      id: '/',
+      lang: 'en',
+      startUrl: '/',
+      scope: '/',
+      themeColor: '#f0f5f3',
+      backgroundColor: '#f0f5f3'
+    }
+  }
 })
