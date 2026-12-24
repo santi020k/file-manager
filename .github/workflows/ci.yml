@@ -28,9 +28,12 @@ jobs:
 
       - name: Set up pnpm and install dependencies
         uses: santi020k/quality/actions/setup-pnpm@92057e0741feb659d2e6b7fc7adea1a91fbea2fb # v4.5.1
+        env:
+          PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/ms-playwright
         with:
           cache-save: default-branch
           node-version: "24"
+          playwright-browsers: chromium webkit
           # Reuses the results of tasks whose declared inputs did not change.
           quality-cache: "true"
 

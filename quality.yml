@@ -41,14 +41,14 @@ tasks:
     required: true
     extensions: [ts, tsx]
     config_files: [package.json, tsconfig.json, pnpm-lock.yaml]
-    inputs: [src/, tests/, og.config.ts, tsconfig.json]
+    inputs: [src/, tests/, og.config.ts, playwright.config.ts, tsconfig.json]
     parser: generic
   test:
     name: File operation tests
     command: pnpm
     args: [--silent, test]
     required: true
-    inputs: [src/lib/, tests/]
+    inputs: [src/lib/, tests/files.test.ts]
     parser: generic
   build:
     name: Static export
@@ -65,6 +65,15 @@ tasks:
     depends_on: [build]
     inputs: [src/, public/, next.config.mjs, og.audit.config.mjs]
     parser: santi-og-json
+  # Opens the static export in Chromium and WebKit. `pnpm test:e2e:install` downloads both browsers.
+  e2e:
+    name: Workspace, accessibility, and layout in browsers
+    command: pnpm
+    args: [--silent, run, test:e2e]
+    required: true
+    depends_on: [build]
+    inputs: [src/, public/, scripts/, tests/e2e/, next.config.mjs, playwright.config.ts, tsconfig.json]
+    parser: generic
 hooks:
   pre-commit:
     steps:
@@ -101,6 +110,9 @@ hooks:
       - name: Check branch commit messages
         command: quality
         args: [commit, check, --since, origin/main]
+      - name: Install the browsers for this Playwright version
+        command: pnpm
+        args: [--silent, run, test:e2e:install]
       - name: Run the full gate
         command: quality
         args: [check, --require-checks, --fail-fast]
@@ -144,6 +156,7 @@ deploy:
       check:
         urls:
           - https://file.santi020k.com/
+          - https://file.santi020k.com/about/
           - https://file.santi020k.com/privacy/
           - https://file.santi020k.com/terms/
         revision_url: https://file.santi020k.com/release.json

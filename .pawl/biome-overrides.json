@@ -5,8 +5,8 @@
   "globals": [],
   "generation": {
     "version": "1.1.0",
-    "inputs": "3736155a5c16745fee69c237980b2377dffe124f63b5a21b009c5901741d1ea1",
-    "config": "c805a61c39d058103396fc22ad0b397d01d37b1ec4ff881cd64ef26c8c91a399"
+    "inputs": "10775a22f59bea144dcccf9187567819e01ea7d8c8bdb334e30094dc773ecab9",
+    "config": "ecc4f27d1fba1244b0d4b628aa9102f9c5e9b49f12357dd0b66eb8b62a6d8a1d"
   },
   "rules": [
     "complexity/noBannedTypes",

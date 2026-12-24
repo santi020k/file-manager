@@ -1,1 +1,32 @@
-{"version":1,"findings":{},"suppressions":{},"tests":{"tests/files.test.ts":{"assertions":14,"skipped":0,"masks":0}}}
+{
+  "version": 1,
+  "findings": {},
+  "suppressions": {},
+  "tests": {
+    "tests/e2e/accessibility.spec.ts": {
+      "assertions": 19,
+      "skipped": 0,
+      "masks": 0
+    },
+    "tests/e2e/site.spec.ts": {
+      "assertions": 15,
+      "skipped": 0,
+      "masks": 0
+    },
+    "tests/e2e/storage.spec.ts": {
+      "assertions": 10,
+      "skipped": 0,
+      "masks": 0
+    },
+    "tests/e2e/workspace.spec.ts": {
+      "assertions": 27,
+      "skipped": 0,
+      "masks": 0
+    },
+    "tests/files.test.ts": {
+      "assertions": 18,
+      "skipped": 0,
+      "masks": 0
+    }
+  }
+}

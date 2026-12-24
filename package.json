@@ -14,7 +14,10 @@
     "lint:commits": "quality commit check --since origin/main",
     "lint:fix": "pawl fix",
     "og": "santi-og generate",
-    "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test tests/*.test.ts"
+    "preview": "node scripts/preview.mjs",
+    "test": "node --experimental-strip-types --disable-warning=ExperimentalWarning --test tests/*.test.ts",
+    "test:e2e": "playwright test",
+    "test:e2e:install": "playwright install chromium webkit"
   },
   "dependencies": {
     "@santi020k/lumen-react": "^7.0.0",

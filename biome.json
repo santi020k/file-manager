@@ -1,5 +1,10 @@
 {
-  "extends": ["@santi020k/pawl/biome", "@santi020k/pawl/biome/react", "@santi020k/pawl/biome/next"],
+  "extends": [
+    "@santi020k/pawl/biome",
+    "@santi020k/pawl/biome/react",
+    "@santi020k/pawl/biome/next",
+    "@santi020k/pawl/biome/playwright"
+  ],
   "vcs": {
     "enabled": true,
     "clientKind": "git",

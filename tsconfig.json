@@ -23,6 +23,7 @@
   "include": [
     "next-env.d.ts",
     "og.config.ts",
+    "playwright.config.ts",
     "src/**/*.ts",
     "src/**/*.tsx",
     "tests/**/*.ts",
