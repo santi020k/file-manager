@@ -133,9 +133,11 @@ export default function FileManager() {
     return liveEntries.filter(entry => entryPath(entry.parentId, byId).some(parent => parent.id === parentId))
   }
 
+  const loading = !ready && !unavailable
+
   function emptyMessage() {
     if (unavailable) return 'Workspace unavailable'
-    if (!ready) return 'Loading files…'
+    if (loading) return 'Loading files…'
     return term ? 'No matching files' : views[view].empty
   }
 
@@ -293,7 +295,7 @@ export default function FileManager() {
               />
             </div>
             <div className="layout-actions">
-              {visible.length > 0 && (
+              {(loading || visible.length > 0) && (
                 <select
                   className="ui-select ui-select--sm"
                   aria-label="Sort files"
@@ -347,7 +349,7 @@ export default function FileManager() {
             {layout === 'gallery' && <Gallery {...listing} />}
             {layout === 'list' && visible.length > 0 && <FileList {...listing} sort={sort} onSort={changeSort} />}
             {visible.length === 0 && (
-              <div className="empty-state">
+              <div className={loading ? 'empty-state loading' : 'empty-state'}>
                 <FolderOpen size={26} aria-hidden />
                 <p>{emptyMessage()}</p>
                 {ready && !term && view === 'files' && (

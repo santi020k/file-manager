@@ -540,6 +540,11 @@ ul {
   padding: 2.75rem 1rem;
   color: hsl(var(--ink-soft));
 }
+/* Keeps the footer out of view until the files take this space. */
+.empty-state.loading {
+  align-content: start;
+  min-height: 100vh;
+}
 .workspace-footer {
   display: flex;
   flex-wrap: wrap;

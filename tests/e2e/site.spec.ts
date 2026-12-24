@@ -56,6 +56,22 @@ for (const path of pages) {
   })
 }
 
+for (const width of [320, 360, 412, 768, 1440]) {
+  test(`the files appear without moving the page at ${width} pixels`, async ({ page }) => {
+    const files = page.getByRole('region', { name: 'Workspace contents' })
+    await page.setViewportSize({ width, height: 800 })
+    // Without its scripts, the page stays as it is before the files load.
+    await page.route('**/*.js', route => route.abort())
+    await page.goto('/')
+    await expect(page.getByText('Loading files…')).toBeVisible()
+    const before = await files.boundingBox()
+    await page.unroute('**/*.js')
+
+    await openWorkspace(page)
+    expect((await files.boundingBox())?.y).toBe(before?.y)
+  })
+}
+
 for (const width of [320, 360, 768, 1440]) {
   test(`the workspace never scrolls sideways at ${width} pixels`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 })

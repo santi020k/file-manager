@@ -9,7 +9,7 @@
       "masks": 0
     },
     "tests/e2e/site.spec.ts": {
-      "assertions": 16,
+      "assertions": 18,
       "skipped": 0,
       "masks": 0
     },
