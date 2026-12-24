@@ -7,6 +7,17 @@
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
 
+# `no-transform` stops Cloudflare from adding its analytics script, which the policy above blocks
+# and the privacy page rules out. A new page needs a rule here.
+/
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/about/
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/privacy/
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/terms/
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
 # Next.js puts a content hash in these names.
 /_next/static/*
   Cache-Control: public, max-age=31536000, immutable

@@ -39,6 +39,13 @@ test('the workspace loads without errors under the production headers', async ({
   expect(errors).toEqual([])
 })
 
+test('pages ask Cloudflare not to add its analytics script', async ({ request }) => {
+  const responses = await Promise.all(['/', '/about/', '/privacy/', '/terms/'].map(path => request.get(path)))
+  const policies = responses.map(response => response.headers()['cache-control'])
+
+  expect(policies).toEqual(responses.map(() => 'public, max-age=0, must-revalidate, no-transform'))
+})
+
 test('an unknown address gets the 404 page', async ({ page }) => {
   const response = await page.goto('/missing/')
   expect(response?.status()).toBe(404)
