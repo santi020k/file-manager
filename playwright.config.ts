@@ -9,7 +9,8 @@ export default defineConfig({
   forbidOnly: isCi,
   retries: isCi ? 1 : 0,
   workers: isCi ? 2 : 4,
-  reporter: 'list',
+  // Quality reads the list reporter's lines for passed tests as findings.
+  reporter: 'dot',
   use: { trace: 'retain-on-failure' },
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },

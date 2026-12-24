@@ -69,14 +69,18 @@ test('the keyboard reaches every step and never loses its place', async ({ page,
   await expect(actions).toBeFocused()
 
   await page.keyboard.press('Enter')
+  await expect(page.getByRole('menuitem', { name: 'Download' })).toBeFocused()
   await page.keyboard.press('ArrowDown')
+  await expect(page.getByRole('menuitem', { name: 'Rename' })).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(page.getByLabel('Name', { exact: true })).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(actions).toBeFocused()
 
   await page.keyboard.press('Enter')
+  await expect(page.getByRole('menuitem', { name: 'Download' })).toBeFocused()
   await page.keyboard.press('End')
+  await expect(page.getByRole('menuitem', { name: 'Move to Trash' })).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(actions).toBeHidden()
   await expect(page.locator('#main-content')).toBeFocused()
