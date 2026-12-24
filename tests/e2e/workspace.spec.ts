@@ -111,6 +111,7 @@ test('moves items to Trash, restores them, and deletes them for good', async ({ 
   await chooseAction(page, 'Launch checklist.csv', 'Delete permanently')
   await page.getByRole('dialog').getByRole('button', { name: 'Delete permanently' }).click()
   await expect(page.getByText('Trash is empty')).toBeVisible()
+  await expect(page.locator('#main-content')).toBeFocused()
 
   await page.getByRole('button', { name: 'All files', exact: true }).click()
   await page.getByRole('button', { name: /^Project notes/ }).click()

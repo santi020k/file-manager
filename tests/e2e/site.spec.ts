@@ -88,6 +88,9 @@ test('controls are at least 44 pixels tall on touch screens', async ({ page, isM
   const smallest = isMobile ? 43.5 : 24
   await openWorkspace(page)
   await item(page, 'Workspace guide.md').click()
+  await expect(page.getByRole('menuitem', { name: 'Download' })).toBeFocused()
+  // The menu grows to its full size as it opens, so measure it after that.
+  await page.evaluate(() => Promise.all(document.getAnimations().map(animation => animation.finished)))
 
   const small = await page
     .locator('button:visible, input:visible, select:visible, .workspace-footer a')

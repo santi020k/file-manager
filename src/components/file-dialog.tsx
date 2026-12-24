@@ -112,6 +112,8 @@ export default function WorkspaceDialog({ dialog, entries, returnFocus, onClose,
 
     return () => {
       modal?.close()
+      // The browser returns the focus as the dialog closes, and someone may have moved it since then.
+      if (document.activeElement && document.activeElement !== document.body) return
       // A deleted item takes its menu button with it.
       const target = returnFocus.isConnected ? returnFocus : document.getElementById('main-content')
       target?.focus()

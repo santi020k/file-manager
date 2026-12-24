@@ -3,6 +3,7 @@
 import { Button } from '@santi020k/lumen-react/components/button'
 import { useDropdownMenu } from '@santi020k/lumen-react/hooks'
 import { Download, Ellipsis, Move, Pencil, RotateCcw, Star, Trash2 } from 'lucide-react'
+import type { KeyboardEvent } from 'react'
 
 import type { Entry } from '../lib/files'
 
@@ -34,9 +35,28 @@ export default function ItemMenu({ entry, inTrash, onAction }: Props) {
   const menu = useDropdownMenu({ placement: 'bottom-end', offset: 4 })
   const label = `Actions for ${entry.name}`
 
+  // Lumen's handler focuses the first action again a moment after the menu opens, which undoes a quick arrow
+  // key. Enter and Space click the button by themselves, and the menu then focuses its first action once.
+  function handleTriggerKey(event: KeyboardEvent<HTMLButtonElement>) {
+    if (event.key === 'ArrowDown') {
+      event.preventDefault()
+      menu.setOpen(true)
+      menu.panelRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus()
+    } else if (event.key !== 'Enter' && event.key !== ' ') {
+      menu.triggerProps.onKeyDown?.(event)
+    }
+  }
+
   return (
     <div {...menu.rootProps} className="ui-menu item-actions" data-ui-dropdown-menu>
-      <Button {...menu.triggerProps} variant="ghost" size="icon" className="icon-button" aria-label={label}>
+      <Button
+        {...menu.triggerProps}
+        variant="ghost"
+        size="icon"
+        className="icon-button"
+        aria-label={label}
+        onKeyDown={handleTriggerKey}
+      >
         <Ellipsis size={20} aria-hidden />
       </Button>
       <div

@@ -88,3 +88,29 @@ test('the keyboard reaches every step and never loses its place', async ({ page,
   await page.keyboard.press('ControlOrMeta+K')
   await expect(page.getByRole('searchbox', { name: 'Search files' })).toBeFocused()
 })
+
+for (const key of ['Enter', 'Space', 'ArrowDown']) {
+  test(`${key} opens the actions menu and a quick arrow key moves on`, async ({ page }) => {
+    await openWorkspace(page)
+    const actions = item(page, 'Workspace guide.md')
+    await actions.focus()
+    await page.keyboard.press(key)
+    await expect(page.getByRole('menuitem', { name: 'Download' })).toBeFocused()
+    await page.keyboard.press('ArrowDown')
+    // Let timers from opening the menu run, because one of them used to focus Download again.
+    await page.evaluate(() => new Promise(resolve => setTimeout(resolve)))
+    await expect(page.getByRole('menuitem', { name: 'Rename' })).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(actions).toBeFocused()
+  })
+}
+
+test('a cancelled dialog leaves the focus in a menu that opens right after it', async ({ page }) => {
+  await openWorkspace(page)
+  await chooseAction(page, 'Workspace guide.md', 'Rename')
+  await expect(page.getByLabel('Name', { exact: true })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('dialog')).toBeHidden()
+  await expect(page.getByRole('menuitem', { name: 'Download' })).toBeFocused()
+})

@@ -4,12 +4,12 @@
   "suppressions": {},
   "tests": {
     "tests/e2e/accessibility.spec.ts": {
-      "assertions": 23,
+      "assertions": 29,
       "skipped": 0,
       "masks": 0
     },
     "tests/e2e/site.spec.ts": {
-      "assertions": 15,
+      "assertions": 16,
       "skipped": 0,
       "masks": 0
     },
@@ -19,7 +19,7 @@
       "masks": 0
     },
     "tests/e2e/workspace.spec.ts": {
-      "assertions": 27,
+      "assertions": 28,
       "skipped": 0,
       "masks": 0
     },
